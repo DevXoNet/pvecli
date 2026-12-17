@@ -29,6 +29,7 @@ var (
 	snapshotName        string
 	snapshotDescription string
 	snapshotNoRAM       bool
+	snapshotTimeout     int
 )
 
 var snapshotCmd = &cobra.Command{
@@ -72,6 +73,9 @@ Example:
 		taskID, err := client.CreateSnapshot(node, vmid, instanceType, snapName, snapshotDescription, includeRAM)
 		if err != nil {
 			return err
+		}
+		if err := waitForGuestTask(client, node, taskID, snapshotTimeout); err != nil {
+			return fmt.Errorf("snapshot %s failed: %w", snapName, err)
 		}
 
 		// Output using output package
@@ -126,6 +130,9 @@ Example:
 		if err != nil {
 			return err
 		}
+		if err := waitForGuestTask(client, node, taskID, snapshotTimeout); err != nil {
+			return fmt.Errorf("snapshot %s delete failed: %w", snapshotName, err)
+		}
 
 		// Output using output package
 		data := map[string]interface{}{
@@ -146,9 +153,22 @@ func init() {
 	// Flags for snapshot creation
 	snapshotCmd.Flags().StringVar(&snapshotName, "name", "", "Snapshot name (required)")
 	snapshotCmd.Flags().StringVar(&snapshotDescription, "description", "", "Snapshot description")
+	snapshotCmd.Flags().BoolVar(&snapshotNoRAM, "no-ram", false, "Do not include RAM state. Required when the guest is stopped")
+	snapshotCmd.Flags().IntVar(&snapshotTimeout, "timeout", 300, "Seconds to wait for the snapshot task")
 	_ = snapshotCmd.MarkFlagRequired("name")
 
 	// Flags for snapshot deletion
 	snapshotDelCmd.Flags().StringVar(&snapshotName, "name", "", "Snapshot name to delete (required)")
+	snapshotDelCmd.Flags().IntVar(&snapshotTimeout, "timeout", 300, "Seconds to wait for the snapshot task")
 	_ = snapshotDelCmd.MarkFlagRequired("name")
+}
+
+func waitForGuestTask(client *pve.Client, node, taskID string, timeout int) error {
+	if taskID == "" {
+		return fmt.Errorf("the API did not return a task id")
+	}
+	if timeout <= 0 {
+		timeout = 300
+	}
+	return client.WaitForTask(node, taskID, timeout)
 }

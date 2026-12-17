@@ -233,3 +233,10 @@ var listCmd = &cobra.Command{
 		return nil
 	},
 }
+
+func init() {
+	listCmd.Flags().StringVar(&nodeFlag, "node", "", "Only guests on this node")
+	listCmd.Flags().BoolVar(&runningOnly, "running", false, "Only running guests")
+	listCmd.Flags().StringVar(&instanceType, "type", "", "Only this guest type: vm or ct")
+	listCmd.Flags().BoolVar(&tableFormat, "table", false, "Render a table even when the output format is json or yaml")
+}

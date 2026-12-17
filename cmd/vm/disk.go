@@ -25,8 +25,9 @@ import (
 )
 
 var (
-	diskName string
-	diskSize string
+	diskName    string
+	diskSize    string
+	diskTimeout int
 )
 
 var diskCmd = &cobra.Command{
@@ -65,18 +66,26 @@ var diskResizeCmd = &cobra.Command{
 			return fmt.Errorf("disk resize only supported for VMs, not containers")
 		}
 
-		// Resize disk
-		err = client.ResizeDisk(node, vmid, diskName, diskSize)
+		taskID, err := client.ResizeVolume(node, "qemu", vmid, diskName, diskSize)
 		if err != nil {
 			return fmt.Errorf("failed to resize disk: %w", err)
 		}
+		if taskID != "" {
+			if diskTimeout <= 0 {
+				diskTimeout = 300
+			}
+			if err := client.WaitForTask(node, taskID, diskTimeout); err != nil {
+				return fmt.Errorf("disk resize failed: %w", err)
+			}
+		}
 
 		return output.PrintSuccess(fmt.Sprintf("Disk %s on VM %s resized to %s", diskName, vmid, diskSize), map[string]interface{}{
-			"vmid":   vmid,
-			"node":   node,
-			"disk":   diskName,
-			"size":   diskSize,
-			"action": "resize",
+			"vmid":    vmid,
+			"node":    node,
+			"disk":    diskName,
+			"size":    diskSize,
+			"task_id": taskID,
+			"action":  "resize",
 		})
 	},
 }
@@ -88,5 +97,6 @@ func init() {
 	// Register flags
 	diskResizeCmd.Flags().StringVar(&diskName, "disk", "scsi0", "Disk to resize (e.g., scsi0, virtio0)")
 	diskResizeCmd.Flags().StringVar(&diskSize, "size", "", "New size (e.g., +10G, 50G)")
+	diskResizeCmd.Flags().IntVar(&diskTimeout, "timeout", 300, "Seconds to wait for the resize task")
 	_ = diskResizeCmd.MarkFlagRequired("size")
 }

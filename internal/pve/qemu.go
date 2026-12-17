@@ -88,6 +88,11 @@ func (c *Client) StartVM(node string, vmid int, vmType string) error {
 
 // VMAction performs an action on a VM (start, stop, etc.)
 func (c *Client) VMAction(node, vmid, action string) error {
+	return c.VMActionForm(node, vmid, action, nil)
+}
+
+// VMActionForm performs a guest power action with extra Proxmox form fields.
+func (c *Client) VMActionForm(node, vmid, action string, form map[string]string) error {
 	_, instanceType, err := c.FindNodeByVMID(vmid)
 	if err != nil {
 		return err
@@ -96,7 +101,7 @@ func (c *Client) VMAction(node, vmid, action string) error {
 		Data string `json:"data"`
 	}
 	endpoint := fmt.Sprintf("/nodes/%s/%s/%s/status/%s", node, instanceType, vmid, action)
-	return c.doRequestWithData("POST", endpoint, nil, &out)
+	return c.doRequestWithData("POST", endpoint, form, &out)
 }
 
 // SuspendVM suspends a VM
@@ -109,10 +114,15 @@ func (c *Client) SuspendVM(node, vmid string) error {
 
 // ResumeVM resumes a suspended VM
 func (c *Client) ResumeVM(node, vmid string) error {
+	return c.ResumeVMForm(node, vmid, nil)
+}
+
+// ResumeVMForm resumes a VM and can override sync-time-on-resume.
+func (c *Client) ResumeVMForm(node, vmid string, form map[string]string) error {
 	var out struct {
 		Data string `json:"data"`
 	}
-	return c.doRequestWithData("POST", fmt.Sprintf("/nodes/%s/qemu/%s/status/resume", node, vmid), nil, &out)
+	return c.doRequestWithData("POST", fmt.Sprintf("/nodes/%s/qemu/%s/status/resume", node, vmid), form, &out)
 }
 
 // CreateTemplate converts a VM to a template
@@ -156,22 +166,6 @@ func (c *Client) CloneVM(node string, vmid int, vmType string, params CloneParam
 		Data string `json:"data"`
 	}
 	endpoint := fmt.Sprintf("/nodes/%s/%s/%d/clone", node, vmType, vmid)
-	err := c.doRequestWithData("POST", endpoint, data, &out)
-	return out.Data, err
-}
-
-// Migrate migrates a VM or container to another node
-func (c *Client) Migrate(node string, vmid int, vmType string, target string, online bool) (string, error) {
-	data := map[string]string{
-		"target": target,
-	}
-	if online {
-		data["online"] = "1"
-	}
-	var out struct {
-		Data string `json:"data"`
-	}
-	endpoint := fmt.Sprintf("/nodes/%s/%s/%d/migrate", node, vmType, vmid)
 	err := c.doRequestWithData("POST", endpoint, data, &out)
 	return out.Data, err
 }

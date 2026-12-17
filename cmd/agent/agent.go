@@ -238,6 +238,33 @@ var agentFSInfoCmd = &cobra.Command{
 	},
 }
 
+var agentTimeCmd = &cobra.Command{
+	Use:           "time <vmid>",
+	Short:         "Read the guest clock through the QEMU guest agent",
+	SilenceUsage:  true,
+	SilenceErrors: true,
+	Args:          cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cfg, err := config.LoadConfig()
+		if err != nil {
+			return err
+		}
+		client := pve.NewClient(cfg)
+		node, instanceType, err := client.FindNodeByVMID(args[0])
+		if err != nil {
+			return err
+		}
+		if instanceType != "qemu" {
+			return fmt.Errorf("guest agent only works with VMs, not containers")
+		}
+		data, err := client.AgentGetTime(node, args[0])
+		if err != nil {
+			return err
+		}
+		return output.Print(map[string]interface{}{"vmid": args[0], "node": node, "time": data})
+	},
+}
+
 // Init registers all agent commands
 func Init(root *cobra.Command) {
 	// Register subcommands to agentCmd
@@ -246,6 +273,7 @@ func Init(root *cobra.Command) {
 	agentCmd.AddCommand(agentOSInfoCmd)
 	agentCmd.AddCommand(agentExecCmd)
 	agentCmd.AddCommand(agentFSInfoCmd)
+	agentCmd.AddCommand(agentTimeCmd)
 
 	// Register agentCmd to root
 	root.AddCommand(agentCmd)

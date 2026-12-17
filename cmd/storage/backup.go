@@ -180,6 +180,53 @@ var backupDeleteCmd = &cobra.Command{
 	},
 }
 
+var backupCreateCmd = &cobra.Command{
+	Use:           "create",
+	Short:         "Create a guest backup",
+	SilenceUsage:  true,
+	SilenceErrors: true,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cfg, err := config.LoadConfig()
+		if err != nil {
+			return err
+		}
+		client := pve.NewClient(cfg)
+		node, _ := cmd.Flags().GetString("node")
+		node, err = client.ResolveNode(node)
+		if err != nil {
+			return err
+		}
+		form := map[string]string{}
+		if cmd.Flags().Changed("vmid") {
+			value, _ := cmd.Flags().GetString("vmid")
+			form["vmid"] = value
+		}
+		if cmd.Flags().Changed("storage") {
+			value, _ := cmd.Flags().GetString("storage")
+			form["storage"] = value
+		}
+		if cmd.Flags().Changed("mode") {
+			value, _ := cmd.Flags().GetString("mode")
+			form["mode"] = value
+		}
+		if cmd.Flags().Changed("notification-mode") {
+			value, _ := cmd.Flags().GetString("notification-mode")
+			form["notification-mode"] = value
+		}
+		if all, _ := cmd.Flags().GetBool("all"); all {
+			form["all"] = "1"
+		}
+		if form["vmid"] == "" && form["all"] != "1" {
+			return fmt.Errorf("--vmid or --all is required")
+		}
+		data, err := client.CreateBackup(node, form)
+		if err != nil {
+			return err
+		}
+		return output.Print(map[string]interface{}{"node": node, "task": data})
+	},
+}
+
 func init() {
 	backupCmd.AddCommand(backupListCmd)
 	backupCmd.AddCommand(backupDeleteCmd)
@@ -188,9 +235,18 @@ func init() {
 	backupListCmd.Flags().StringVarP(&backupVMID, "vmid", "v", "", "Filter by VMID")
 
 	backupDeleteCmd.Flags().StringVarP(&backupStorage, "storage", "s", "", "Storage name where backup is located")
+
+	backupCreateCmd.Flags().String("node", "", "Node that runs the backup")
+	backupCreateCmd.Flags().String("vmid", "", "Guest ID, or a comma-separated list")
+	backupCreateCmd.Flags().String("storage", "", "Target storage")
+	backupCreateCmd.Flags().String("mode", "snapshot", "snapshot, suspend, or stop")
+	backupCreateCmd.Flags().String("notification-mode", "", "auto, legacy-sendmail, notification-system, or none")
+	backupCreateCmd.Flags().Bool("all", false, "Backup every guest on the node")
+	backupCmd.AddCommand(backupCreateCmd)
 }
 
 // Init registers all storage commands
 func Init(root *cobra.Command) {
 	root.AddCommand(backupCmd)
+	RegisterStorage(root)
 }

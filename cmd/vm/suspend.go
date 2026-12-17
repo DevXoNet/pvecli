@@ -90,8 +90,12 @@ var resumeCmd = &cobra.Command{
 			return fmt.Errorf("only VMs can be resumed")
 		}
 
-		// Resume
-		err = client.ResumeVM(node, vmid)
+		var form map[string]string
+		if cmd.Flags().Changed("sync-time-on-resume") {
+			enabled, _ := cmd.Flags().GetBool("sync-time-on-resume")
+			form = map[string]string{"sync-time-on-resume": pve.BoolForm(enabled)}
+		}
+		err = client.ResumeVMForm(node, vmid, form)
 		if err != nil {
 			return fmt.Errorf("failed to resume: %w", err)
 		}
@@ -102,4 +106,8 @@ var resumeCmd = &cobra.Command{
 			"action": "resume",
 		})
 	},
+}
+
+func init() {
+	resumeCmd.Flags().Bool("sync-time-on-resume", false, "Override the guest-agent clock sync for this resume")
 }

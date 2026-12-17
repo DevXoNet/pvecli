@@ -25,10 +25,18 @@ import (
 	"pvecli/cmd/agent"
 	"pvecli/cmd/ceph"
 	"pvecli/cmd/cluster"
+	"pvecli/cmd/guest"
+	"pvecli/cmd/ha"
 	"pvecli/cmd/instance"
 	"pvecli/cmd/lxc"
 	"pvecli/cmd/monitoring"
+	"pvecli/cmd/node"
+	"pvecli/cmd/notify"
 	"pvecli/cmd/oci"
+	"pvecli/cmd/pool"
+	"pvecli/cmd/replication"
+	"pvecli/cmd/san"
+	"pvecli/cmd/sdn"
 	"pvecli/cmd/storage"
 	"pvecli/cmd/task"
 	"pvecli/cmd/vm"
@@ -72,6 +80,14 @@ func init() {
 	oci.Init(rootCmd)
 	monitoring.Init(rootCmd)
 	task.Init(rootCmd)
+	san.Init(rootCmd)
+	ha.Init(rootCmd)
+	sdn.Init(rootCmd)
+	notify.Init(rootCmd)
+	node.Init(rootCmd)
+	replication.Init(rootCmd)
+	pool.Init(rootCmd)
+	guest.Init(rootCmd)
 
 	// Config command is registered in config.go init() function
 }
