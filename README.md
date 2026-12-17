@@ -6,7 +6,7 @@
   ![Static Analysis](https://img.shields.io/badge/SAST-Passed-blueviolet)
   ![Lint](https://img.shields.io/badge/Lint-golangci--lint%20clean-success)
   ![Tests](https://img.shields.io/badge/Tests-Passing-brightgreen)
-  ![Go Version](https://img.shields.io/badge/Go-1.26.5-blue)
+  ![Go Version](https://img.shields.io/badge/Go-1.26.12-blue)
   ![License](https://img.shields.io/badge/License-Apache%202.0-green)
   ![CodeQL](https://github.com/DevXoNet/pvecli/actions/workflows/codeql.yml/badge.svg)
   ![Security Policy](https://img.shields.io/badge/Security-Policy%20Available-brightgreen)
@@ -63,7 +63,7 @@ Every commit in `main` and `dev` undergoes:
 ## Installation
 
 ### Prerequisites
-- Go 1.26.5 or later
+- Go 1.26.12 or later
 - Proxmox VE 9.0+ cluster with API access
 - API token with appropriate permissions
 
