@@ -16,7 +16,9 @@ package pve
 
 import (
 	"fmt"
+	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -157,23 +159,72 @@ func (c *Client) WaitForTask(node, taskID string, timeoutSeconds int) error {
 	return fmt.Errorf("task timeout after %d seconds", timeoutSeconds)
 }
 
-// ListBackups returns list of backups for a VM/CT on specified storage
-func (c *Client) ListBackups(node, storage, vmid string) ([]map[string]interface{}, error) {
+// ListStorageContent returns volumes of one content class. An empty class returns every volume.
+func (c *Client) ListStorageContent(node, storage, content, vmid string) ([]map[string]interface{}, error) {
 	type wrap struct {
 		Data []map[string]interface{} `json:"data"`
 	}
 	var out wrap
-	path := fmt.Sprintf("/nodes/%s/storage/%s/content", node, storage)
-	if vmid != "" {
-		path = fmt.Sprintf("%s?vmid=%s", path, vmid)
+	query := url.Values{}
+	if content != "" {
+		query.Set("content", content)
 	}
-	err := c.doRequest("GET", path, &out)
-	return out.Data, err
+	if vmid != "" {
+		query.Set("vmid", vmid)
+	}
+	path := fmt.Sprintf("/nodes/%s/storage/%s/content", node, storage)
+	if encoded := query.Encode(); encoded != "" {
+		path += "?" + encoded
+	}
+	if err := c.doRequest("GET", path, &out); err != nil {
+		return nil, err
+	}
+	return out.Data, nil
 }
 
-// DeleteBackup deletes a backup from storage
+// ListBackups returns backup volumes on a storage. Guest disks are excluded.
+func (c *Client) ListBackups(node, storage, vmid string) ([]map[string]interface{}, error) {
+	volumes, err := c.ListStorageContent(node, storage, "backup", vmid)
+	if err != nil {
+		return nil, err
+	}
+	backups := make([]map[string]interface{}, 0, len(volumes))
+	for _, volume := range volumes {
+		if volumeContent(volume) == "backup" {
+			backups = append(backups, volume)
+		}
+	}
+	return backups, nil
+}
+
+// DeleteBackup deletes one backup volume. Disks and other content types are refused.
 func (c *Client) DeleteBackup(node, storage, volid string) error {
+	if err := c.confirmBackupVolume(node, storage, volid); err != nil {
+		return err
+	}
 	return c.doRequest("DELETE", fmt.Sprintf("/nodes/%s/storage/%s/content/%s", node, storage, volid), nil)
+}
+
+func (c *Client) confirmBackupVolume(node, storage, volid string) error {
+	if storage == "" || !strings.HasPrefix(volid, storage+":") {
+		return fmt.Errorf("volume %s is not on storage %s", volid, storage)
+	}
+	backups, err := c.ListBackups(node, storage, "")
+	if err != nil {
+		return fmt.Errorf("cannot confirm %s is a backup: %w", volid, err)
+	}
+	for _, volume := range backups {
+		id, _ := volume["volid"].(string)
+		if id == volid {
+			return nil
+		}
+	}
+	return fmt.Errorf("refusing to delete %s: it is not a backup archive", volid)
+}
+
+func volumeContent(volume map[string]interface{}) string {
+	content, _ := volume["content"].(string)
+	return content
 }
 
 // FindVMIDOnNode searches for a VMID on a specific node

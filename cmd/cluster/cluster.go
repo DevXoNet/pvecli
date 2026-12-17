@@ -66,6 +66,7 @@ var clusterCmd = &cobra.Command{
 		// Get cluster status for cluster name and node IPs
 		clusterStatusData, err := client.GetClusterStatus()
 		clusterName := ""
+		clusterID := ""
 		nodeIPMap := make(map[string]string)
 
 		if err == nil && clusterStatusData != nil {
@@ -75,6 +76,9 @@ var clusterCmd = &cobra.Command{
 					itemType, _ := itemMap["type"].(string)
 					if itemType == "cluster" {
 						clusterName, _ = itemMap["name"].(string)
+						if id, ok := itemMap["cluster-id"].(string); ok && id != "" {
+							clusterID = id
+						}
 					} else if itemType == "node" {
 						nodeName, ok := itemMap["name"].(string)
 						if !ok || nodeName == "" {
@@ -318,7 +322,8 @@ var clusterCmd = &cobra.Command{
 				health = "warning"
 			}
 			return output.Print(map[string]interface{}{
-				"cluster": clusterName,
+				"cluster":    clusterName,
+				"cluster_id": clusterID,
 				"health": map[string]interface{}{
 					"status": health, "nodes_online": nodesOnline,
 					"nodes_offline": nodesOffline, "nodes_total": nodesOnline + nodesOffline,
@@ -364,7 +369,11 @@ var clusterCmd = &cobra.Command{
 		paddingRight := totalWidth - len(title) - paddingLeft
 
 		fmt.Printf("║%s%s%s║\n", strings.Repeat(" ", paddingLeft), title, strings.Repeat(" ", paddingRight))
-		fmt.Printf("%s\n\n", borderBottom)
+		fmt.Printf("%s\n", borderBottom)
+		if clusterID != "" {
+			fmt.Printf("Cluster ID: %s\n", clusterID)
+		}
+		fmt.Println()
 
 		// Cluster status table
 		statusTable := tablewriter.NewWriter(os.Stdout)
@@ -567,5 +576,6 @@ var clusterCmd = &cobra.Command{
 
 // Init registers all cluster commands
 func Init(root *cobra.Command) {
+	clusterCmd.AddCommand(optionsCmd, nextIDCmd)
 	root.AddCommand(clusterCmd)
 }

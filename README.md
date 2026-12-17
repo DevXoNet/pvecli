@@ -232,6 +232,32 @@ pvecli -e staging cluster
 ### Configuration
 - **config** - Configure pvecli settings and manage multiple cluster environments
 
+### Proxmox VE 9.3
+- **guest identity** - Stable guest `uid` plus the cluster id from `/cluster/status`
+- **guest restore** - Restore a VM or container, including `--allow-identity-mismatch`, container passwords, and SSH keys
+- **guest config** - Set `machine`, NIC `host-tunnel`, guest-agent `sync-time-on-resume`, and container `features`
+- **cluster options set** - Next-id unique/enforce policy, API token policy, and base64 consent text
+- **cluster nextid** - Next free guest ID under that policy
+- **san** - Cluster SAN status, iSCSI initiator, NVMe-oF discovery, and multipath entries
+- **storage add/set** - `nvmeof` storages, `snapshot-as-volume-chain`, iSCSI `managed-multipath`, LVM discard-on-remove, content restricted to `vm-vol` / `vm-state` / `ct-vol`, and third-party plugins via `--option`
+- **ha** - Affinity rules with `--affinity negative`, node maintenance mode, and `ha migrate --with-conntrack-state`
+- **sdn** - Simple-zone VRF and static routes, WireGuard fabric neighbors and interfaces
+- **notify matchers** - Nested matcher expressions
+- **node journal / access-log / apt-history** - System journal, API access log, and APT transaction history
+- **node network set** - `ip-forward` and VRF membership
+- **node firewall set** - Opt in to the nftables backend
+- **replication** - Jobs with `--skip-freeze-fs`
+- **pool vnet** - Add an SDN VNet to a resource pool
+- **access tokens** - List API tokens for a user
+- **ceph flag / restart / releases** - `noautoscale`, rolling daemon restart, and installable releases including Umbrella
+- **backup create** - Manual backup with `--notification-mode none`
+- **vm migrate** - `--skip-config-check` and `--with-conntrack-state`
+- **start / vm resume / snapshot rollback** - `--sync-time-on-resume`
+- **agent time** - Read the guest clock
+- **lxc template / lxc resize** - Convert an LVM-backed container and surface resize task failures
+
+Installer, kernel, and packaging-only 9.3 changes stay on the node. Ceph service-key rotation and `pvecm ca rotate` are node commands without a matching API in the 9.3 schema. Growing an existing iSCSI LUN still needs a manual rescan; `san iscsi` reports the initiator.
+
 For detailed documentation on each command, see the [wiki](https://github.com/DevXoNet/pvecli/wiki).
 
 ## Safe cluster smoke tests

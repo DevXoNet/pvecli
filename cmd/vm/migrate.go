@@ -26,10 +26,12 @@ import (
 )
 
 var (
-	migrateTarget  string
-	migrateOnline  bool
-	migrateWait    bool
-	migrateTimeout int
+	migrateTarget     string
+	migrateOnline     bool
+	migrateWait       bool
+	migrateTimeout    int
+	migrateSkipConfig bool
+	migrateConntrack  bool
 )
 
 var migrateCmd = &cobra.Command{
@@ -61,7 +63,12 @@ var migrateCmd = &cobra.Command{
 		}
 
 		fmt.Printf("Migrating %s/%d from %s to %s (online=%v) ...\n", vmType, id, node, migrateTarget, migrateOnline)
-		taskID, err := client.Migrate(node, id, vmType, migrateTarget, migrateOnline)
+		taskID, err := client.Migrate(node, id, vmType, pve.MigrateOptions{
+			Target:             migrateTarget,
+			Online:             migrateOnline,
+			SkipConfigCheck:    migrateSkipConfig,
+			WithConntrackState: migrateConntrack,
+		})
 		if err != nil {
 			return err
 		}
@@ -99,4 +106,13 @@ var migrateCmd = &cobra.Command{
 			return output.PrintSuccess("Migration task started", data)
 		}
 	},
+}
+
+func init() {
+	migrateCmd.Flags().StringVar(&migrateTarget, "target", "", "Target node (required)")
+	migrateCmd.Flags().BoolVar(&migrateOnline, "online", false, "Use online migration when the guest is running")
+	migrateCmd.Flags().BoolVar(&migrateWait, "wait", false, "Wait until the migration task finishes")
+	migrateCmd.Flags().IntVar(&migrateTimeout, "timeout", 600, "Seconds to wait for the migration task")
+	migrateCmd.Flags().BoolVar(&migrateSkipConfig, "skip-config-check", false, "Skip the Proxmox VE 9.3 check that the target can parse the guest configuration")
+	migrateCmd.Flags().BoolVar(&migrateConntrack, "with-conntrack-state", false, "Migrate conntrack entries for a running VM")
 }

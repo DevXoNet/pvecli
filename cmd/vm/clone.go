@@ -211,3 +211,14 @@ Examples:
 		return nil
 	},
 }
+
+func init() {
+	cloneCmd.Flags().IntVar(&cloneNewID, "new-id", 0, "ID for the new VM (required)")
+	cloneCmd.Flags().StringVar(&cloneName, "name", "", "Name for the new VM")
+	cloneCmd.Flags().StringVar(&cloneDescription, "description", "", "Description for the new VM")
+	cloneCmd.Flags().StringVar(&clonePool, "pool", "", "Resource pool")
+	cloneCmd.Flags().StringVar(&cloneStorage, "storage", "", "Target storage for a full clone")
+	cloneCmd.Flags().BoolVar(&cloneFull, "full", true, "Full clone. Pass --full=false for a linked clone on the same node")
+	cloneCmd.Flags().BoolVar(&cloneStart, "start", false, "Start the new VM when the clone finishes")
+	_ = cloneCmd.MarkFlagRequired("new-id")
+}

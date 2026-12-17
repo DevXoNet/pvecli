@@ -303,6 +303,15 @@ The command will:
 		}
 
 		if !hasUpdates {
+			failed := 0
+			for _, nu := range nodeUpdates {
+				if nu.err != nil {
+					failed++
+				}
+			}
+			if failed > 0 {
+				return fmt.Errorf("could not check %d of %d nodes", failed, len(nodeUpdates))
+			}
 			if outputFormat == config.OutputFormatText {
 				fmt.Println("\n✓ All nodes are up to date!")
 			}

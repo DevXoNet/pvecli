@@ -15,7 +15,12 @@
 package pve
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -49,44 +54,100 @@ func (c *Client) AgentGetOSInfo(node, vmid string) (*GuestAgentOSInfo, error) {
 	return &out.Data.Result, err
 }
 
-// AgentExec executes a command in the guest via agent
+// AgentExec executes a command in the guest via agent.
+// The command is the program followed by its arguments. It is not a shell line.
 func (c *Client) AgentExec(node, vmid string, command []string) (*GuestAgentExecResult, error) {
-	commandStr := strings.Join(command, " ")
-	data := map[string]string{
-		"command": commandStr,
+	if c.initErr != nil {
+		return nil, c.initErr
 	}
-	type wrap struct {
+	if len(command) == 0 {
+		return nil, fmt.Errorf("guest command is empty")
+	}
+	// A JSON array in one form field makes this API drop the connection.
+	// Repeated command fields are one argv element each.
+	form := url.Values{}
+	for _, part := range command {
+		form.Add("command", part)
+	}
+	path := fmt.Sprintf("/nodes/%s/qemu/%s/agent/exec", node, vmid)
+	req, err := http.NewRequest(http.MethodPost, c.BaseURL+path, strings.NewReader(form.Encode()))
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Authorization", fmt.Sprintf("PVEAPIToken=%s=%s", c.TokenID, c.Secret))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("http %d for POST %s: %s", resp.StatusCode, path, string(body))
+	}
+	var out struct {
 		Data struct {
 			PID int `json:"pid"`
 		} `json:"data"`
 	}
-	var out wrap
-	err := c.doRequestWithData("POST", fmt.Sprintf("/nodes/%s/qemu/%s/agent/exec", node, vmid), data, &out)
-	if err != nil {
-		return nil, err
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, fmt.Errorf("decode guest exec response: %w", err)
 	}
 
-	// Wait for command to complete
 	for i := 0; i < 30; i++ {
-		statusData := map[string]string{
-			"pid": fmt.Sprintf("%d", out.Data.PID),
-		}
-		type statusWrap struct {
-			Data struct {
-				Result GuestAgentExecResult `json:"result"`
-			} `json:"data"`
-		}
-		var statusResponse statusWrap
-		err = c.doRequestWithData("GET", fmt.Sprintf("/nodes/%s/qemu/%s/agent/exec-status", node, vmid), statusData, &statusResponse)
+		status, err := c.Get(fmt.Sprintf("/nodes/%s/qemu/%s/agent/exec-status", node, vmid), map[string]string{
+			"pid": strconv.Itoa(out.Data.PID),
+		})
 		if err != nil {
 			return nil, err
 		}
-		if statusResponse.Data.Result.Exited {
-			return &statusResponse.Data.Result, nil
+		result := execStatus(status)
+		result.PID = out.Data.PID
+		if result.Exited {
+			return result, nil
 		}
 		time.Sleep(1 * time.Second)
 	}
 	return nil, fmt.Errorf("command execution timeout")
+}
+
+func execStatus(data interface{}) *GuestAgentExecResult {
+	object, _ := data.(map[string]interface{})
+	outData, _ := object["out-data"].(string)
+	errData, _ := object["err-data"].(string)
+	return &GuestAgentExecResult{
+		OutData:  outData,
+		ErrData:  errData,
+		Exited:   jsonBool(object["exited"]),
+		ExitCode: jsonInt(object["exitcode"]),
+	}
+}
+
+func jsonBool(value interface{}) bool {
+	switch typed := value.(type) {
+	case bool:
+		return typed
+	case float64:
+		return typed != 0
+	case string:
+		return typed == "1" || typed == "true"
+	default:
+		return false
+	}
+}
+
+func jsonInt(value interface{}) int {
+	switch typed := value.(type) {
+	case float64:
+		return int(typed)
+	case int:
+		return typed
+	default:
+		return 0
+	}
 }
 
 // AgentGetFSInfo gets filesystem information from guest agent

@@ -98,7 +98,7 @@ Examples:
 			}
 
 			// Get content from storage (use first node for shared storages)
-			content, err := client.ListBackups(firstNode, storageName, "")
+			content, err := client.ListStorageContent(firstNode, storageName, "vztmpl", "")
 			if err != nil {
 				continue
 			}

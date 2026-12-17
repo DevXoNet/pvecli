@@ -43,7 +43,15 @@ var startCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		err = client.VMAction(node, vmid, "start")
+		var form map[string]string
+		if cmd.Flags().Changed("sync-time-on-resume") {
+			if vmType != "qemu" {
+				return fmt.Errorf("--sync-time-on-resume applies to VMs only")
+			}
+			enabled, _ := cmd.Flags().GetBool("sync-time-on-resume")
+			form = map[string]string{"sync-time-on-resume": pve.BoolForm(enabled)}
+		}
+		err = client.VMActionForm(node, vmid, "start", form)
 		if err != nil {
 			return err
 		}
@@ -56,4 +64,8 @@ var startCmd = &cobra.Command{
 		}
 		return output.PrintSuccess(fmt.Sprintf("VM/CT %s started successfully", vmid), data)
 	},
+}
+
+func init() {
+	startCmd.Flags().Bool("sync-time-on-resume", false, "Override the guest-agent clock sync when starting a hibernated VM")
 }
