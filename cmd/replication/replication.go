@@ -13,6 +13,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -81,6 +82,9 @@ var updateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Change replication job %s (%s)?", args[0], prompt.Keys(form))); err != nil {
+			return err
+		}
 		data, err := client.UpdateReplicationJob(args[0], form)
 		if err != nil {
 			return err
@@ -95,6 +99,9 @@ var deleteCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := newClient()
 		if err != nil {
+			return err
+		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Remove replication job %s (its replicated volumes are deleted on the target)?", args[0])); err != nil {
 			return err
 		}
 		if _, err := client.DeleteReplicationJob(args[0]); err != nil {
@@ -144,4 +151,10 @@ func Init(root *cobra.Command) {
 	jobFlags(updateCmd, false)
 	replicationCmd.AddCommand(listCmd, createCmd, updateCmd, deleteCmd)
 	root.AddCommand(replicationCmd)
+}
+
+// Destructive commands ask for confirmation; --yes skips the question.
+func init() {
+	prompt.AddYesFlag(updateCmd)
+	prompt.AddYesFlag(deleteCmd)
 }

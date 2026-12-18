@@ -8,15 +8,13 @@ services:
     image: pvecli:latest
     container_name: pvecli
     volumes:
-      # Mount config file
-      - ./config.example.yaml:/home/pvecli/.pvecli/config.yaml:ro
-      # Or mount entire config directory
-      # - ~/.pvecli:/home/pvecli/.pvecli:ro
-    environment:
-      # Optional: Override config with environment variables
-      - PVECLI_API_URL=${PVECLI_API_URL:-}
-      - PVECLI_TOKEN_ID=${PVECLI_TOKEN_ID:-}
-      - PVECLI_TOKEN_SECRET=${PVECLI_TOKEN_SECRET:-}
+      # pvecli reads ~/.devxo/pve.yaml (HOME is /home/pvecli in the image).
+      # Mount your own config, not the example file. Keep it mode 600 and owned
+      # by UID 1000 (the container user), or the container cannot read it.
+      - ~/.devxo/pve.yaml:/home/pvecli/.devxo/pve.yaml:ro
+      # SSH-based commands (console, cluster update) also need a key and known_hosts:
+      # - ~/.ssh:/home/pvecli/.ssh
+    # pvecli has no environment-variable configuration; use the mounted file.
     # Override default command
     # command: ["list"]
     # For interactive use

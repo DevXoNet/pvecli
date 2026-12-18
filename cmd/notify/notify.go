@@ -13,6 +13,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -83,6 +84,9 @@ var updateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Change notification matcher %s (%s)? Alerts may stop reaching their target.", args[0], prompt.Keys(form))); err != nil {
+			return err
+		}
 		data, err := client.UpdateNotificationMatcher(args[0], form)
 		if err != nil {
 			return err
@@ -97,6 +101,9 @@ var deleteCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := newClient()
 		if err != nil {
+			return err
+		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Delete notification matcher %s?", args[0])); err != nil {
 			return err
 		}
 		if _, err := client.DeleteNotificationMatcher(args[0]); err != nil {
@@ -164,4 +171,10 @@ func Init(root *cobra.Command) {
 	matchersCmd.AddCommand(listCmd, createCmd, updateCmd, deleteCmd)
 	notifyCmd.AddCommand(matchersCmd)
 	root.AddCommand(notifyCmd)
+}
+
+// Destructive commands ask for confirmation; --yes skips the question.
+func init() {
+	prompt.AddYesFlag(updateCmd)
+	prompt.AddYesFlag(deleteCmd)
 }

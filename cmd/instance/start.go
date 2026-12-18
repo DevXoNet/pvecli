@@ -51,8 +51,11 @@ var startCmd = &cobra.Command{
 			enabled, _ := cmd.Flags().GetBool("sync-time-on-resume")
 			form = map[string]string{"sync-time-on-resume": pve.BoolForm(enabled)}
 		}
-		err = client.VMActionForm(node, vmid, "start", form)
+		upid, err := client.VMActionForm(node, vmType, vmid, "start", form)
 		if err != nil {
+			return err
+		}
+		if err := finishTask(cmd, client, node, vmid, upid); err != nil {
 			return err
 		}
 
@@ -62,10 +65,11 @@ var startCmd = &cobra.Command{
 			"node": node,
 			"type": vmType,
 		}
-		return output.PrintSuccess(fmt.Sprintf("VM/CT %s started successfully", vmid), data)
+		return output.PrintSuccess(doneMessage(cmd, fmt.Sprintf("VM/CT %s started successfully", vmid), fmt.Sprintf("Start of VM/CT %s queued (task %s)", vmid, upid)), data)
 	},
 }
 
 func init() {
+	addWaitFlags(startCmd, 120)
 	startCmd.Flags().Bool("sync-time-on-resume", false, "Override the guest-agent clock sync when starting a hibernated VM")
 }

@@ -52,11 +52,14 @@ var statusCmd = &cobra.Command{
 		// Extract key information
 		name := status["name"]
 		statusStr := status["status"]
-		vmType := instanceType
-		if vmType == "ct" {
+		// A paused or suspended VM is "running" for Proxmox VE; qmpstatus
+		// carries the real state.
+		if qmp, _ := status["qmpstatus"].(string); statusStr == "running" && qmp != "" && qmp != "running" {
+			statusStr = qmp
+		}
+		vmType := "VM"
+		if instanceType == "lxc" || instanceType == "ct" {
 			vmType = "LXC"
-		} else {
-			vmType = "VM"
 		}
 
 		// Prepare output data

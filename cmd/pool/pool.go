@@ -9,8 +9,10 @@
 package pool
 
 import (
+	"fmt"
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -62,6 +64,12 @@ var vnetCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		// Removing a VNet takes it away from the users of the pool.
+		if remove {
+			if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Remove VNet %s from pool %s (pool users lose access to it)?", args[1], args[0])); err != nil {
+				return err
+			}
+		}
 		data, err := client.UpdatePool(form)
 		if err != nil {
 			return err
@@ -93,6 +101,7 @@ var accessCmd = &cobra.Command{
 
 // Init registers pool and token commands.
 func Init(root *cobra.Command) {
+	prompt.AddYesFlag(vnetCmd)
 	vnetCmd.Flags().Bool("remove", false, "Remove the VNet from the pool")
 	poolCmd.AddCommand(listCmd, vnetCmd)
 	accessCmd.AddCommand(tokensCmd)

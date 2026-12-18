@@ -27,7 +27,7 @@ import (
 
 // AgentPing pings the QEMU guest agent
 func (c *Client) AgentPing(node, vmid string) error {
-	return c.doRequest("POST", fmt.Sprintf("/nodes/%s/qemu/%s/agent/ping", node, vmid), nil)
+	return c.doRequest("POST", fmt.Sprintf("/nodes/%s/qemu/%s/agent/ping", seg(node), seg(vmid)), nil)
 }
 
 // AgentGetNetworkInterfaces gets network interfaces from guest agent
@@ -38,7 +38,7 @@ func (c *Client) AgentGetNetworkInterfaces(node, vmid string) ([]GuestAgentNetwo
 		} `json:"data"`
 	}
 	var out wrap
-	err := c.doRequest("GET", fmt.Sprintf("/nodes/%s/qemu/%s/agent/network-get-interfaces", node, vmid), &out)
+	err := c.doRequest("GET", fmt.Sprintf("/nodes/%s/qemu/%s/agent/network-get-interfaces", seg(node), seg(vmid)), &out)
 	return out.Data.Result, err
 }
 
@@ -50,7 +50,7 @@ func (c *Client) AgentGetOSInfo(node, vmid string) (*GuestAgentOSInfo, error) {
 		} `json:"data"`
 	}
 	var out wrap
-	err := c.doRequest("GET", fmt.Sprintf("/nodes/%s/qemu/%s/agent/get-osinfo", node, vmid), &out)
+	err := c.doRequest("GET", fmt.Sprintf("/nodes/%s/qemu/%s/agent/get-osinfo", seg(node), seg(vmid)), &out)
 	return &out.Data.Result, err
 }
 
@@ -69,7 +69,7 @@ func (c *Client) AgentExec(node, vmid string, command []string) (*GuestAgentExec
 	for _, part := range command {
 		form.Add("command", part)
 	}
-	path := fmt.Sprintf("/nodes/%s/qemu/%s/agent/exec", node, vmid)
+	path := fmt.Sprintf("/nodes/%s/qemu/%s/agent/exec", seg(node), seg(vmid))
 	req, err := http.NewRequest(http.MethodPost, c.BaseURL+path, strings.NewReader(form.Encode()))
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
@@ -81,12 +81,17 @@ func (c *Client) AgentExec(node, vmid string, command []string) (*GuestAgentExec
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if err != nil {
 		return nil, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("http %d for POST %s: %s", resp.StatusCode, path, string(body))
+		if resp.StatusCode == 596 {
+			// pveproxy answers 596 when the guest agent did not reply in time,
+			// e.g. because the command could not be started in the guest.
+			return nil, fmt.Errorf("guest agent did not run the command (HTTP %s); check that the program exists in the guest", resp.Status)
+		}
+		return nil, apiError(resp.Status, "POST", path, body)
 	}
 	var out struct {
 		Data struct {
@@ -98,7 +103,7 @@ func (c *Client) AgentExec(node, vmid string, command []string) (*GuestAgentExec
 	}
 
 	for i := 0; i < 30; i++ {
-		status, err := c.Get(fmt.Sprintf("/nodes/%s/qemu/%s/agent/exec-status", node, vmid), map[string]string{
+		status, err := c.Get(fmt.Sprintf("/nodes/%s/qemu/%s/agent/exec-status", seg(node), seg(vmid)), map[string]string{
 			"pid": strconv.Itoa(out.Data.PID),
 		})
 		if err != nil {
@@ -123,6 +128,7 @@ func execStatus(data interface{}) *GuestAgentExecResult {
 		ErrData:  errData,
 		Exited:   jsonBool(object["exited"]),
 		ExitCode: jsonInt(object["exitcode"]),
+		Signal:   jsonInt(object["signal"]),
 	}
 }
 
@@ -158,6 +164,6 @@ func (c *Client) AgentGetFSInfo(node, vmid string) ([]GuestAgentFSInfo, error) {
 		} `json:"data"`
 	}
 	var out wrap
-	err := c.doRequest("GET", fmt.Sprintf("/nodes/%s/qemu/%s/agent/get-fsinfo", node, vmid), &out)
+	err := c.doRequest("GET", fmt.Sprintf("/nodes/%s/qemu/%s/agent/get-fsinfo", seg(node), seg(vmid)), &out)
 	return out.Data.Result, err
 }

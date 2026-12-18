@@ -18,8 +18,10 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"pvecli/config"
@@ -27,6 +29,7 @@ import (
 
 	"github.com/olekukonko/tablewriter"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 var (
@@ -47,6 +50,18 @@ var topCmd = &cobra.Command{
 			return err
 		}
 
+		if topRefreshInterval < 1 {
+			return fmt.Errorf("--interval must be at least 1 second")
+		}
+		// top redraws a terminal screen; in a pipe or with -o json/yaml it
+		// would only write escape codes. Scripts should use "pvecli list".
+		if config.GetOutputFormat() != config.OutputFormatText {
+			return fmt.Errorf("top is interactive and has no %s output; use 'pvecli list -o %s'", config.GetOutputFormat(), config.GetOutputFormat())
+		}
+		if !term.IsTerminal(int(os.Stdout.Fd())) || !term.IsTerminal(int(os.Stdin.Fd())) {
+			return fmt.Errorf("top needs an interactive terminal; use 'pvecli list' in scripts")
+		}
+
 		client := pve.NewClient(cfg)
 
 		// Initialize previous stats map
@@ -57,13 +72,30 @@ var topCmd = &cobra.Command{
 		hideCursor()
 		defer showCursor()
 
-		// Set terminal to raw mode for key detection
+		// Set terminal to raw mode for key detection. The previous settings are
+		// saved and restored on every exit path, including Ctrl+C.
+		saved, saveErr := exec.Command("stty", "-F", "/dev/tty", "-g").Output()
 		_ = exec.Command("stty", "-F", "/dev/tty", "cbreak", "min", "1").Run()
 		_ = exec.Command("stty", "-F", "/dev/tty", "-echo").Run()
-		defer func() { _ = exec.Command("stty", "-F", "/dev/tty", "echo").Run() }()
+		defer func() {
+			if state := strings.TrimSpace(string(saved)); saveErr == nil && state != "" {
+				_ = exec.Command("stty", "-F", "/dev/tty", state).Run()
+				return
+			}
+			_ = exec.Command("stty", "-F", "/dev/tty", "echo", "icanon").Run()
+		}()
 
-		// Channel for quit signal
-		quit := make(chan bool)
+		// Channel for quit signal; Ctrl+C and SIGTERM also quit so the
+		// deferred terminal restore runs.
+		quit := make(chan bool, 1)
+		signals := make(chan os.Signal, 1)
+		signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+		defer signal.Stop(signals)
+		go func() {
+			if _, ok := <-signals; ok {
+				quit <- true
+			}
+		}()
 
 		// Goroutine to listen for 'q' key
 		go func() {
@@ -74,7 +106,10 @@ var topCmd = &cobra.Command{
 					return
 				}
 				if b[0] == 'q' || b[0] == 'Q' {
-					quit <- true
+					select {
+					case quit <- true:
+					default:
+					}
 					return
 				}
 			}

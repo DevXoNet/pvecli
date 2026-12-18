@@ -97,6 +97,34 @@ func PrintSuccess(message string, data map[string]interface{}) error {
 	return nil
 }
 
+// ExitError makes pvecli exit with Code without printing anything more; the
+// command has already reported the result (e.g. agent exec of a command
+// that failed inside the guest).
+type ExitError struct {
+	Code int
+}
+
+func (e *ExitError) Error() string {
+	return fmt.Sprintf("exit status %d", e.Code)
+}
+
+// progressStdout and progressStderr are where Progressf writes. Tests replace them.
+var (
+	progressStdout io.Writer = os.Stdout
+	progressStderr io.Writer = os.Stderr
+)
+
+// Progressf prints a progress or status line for a human reader.
+// In text mode it goes to stdout as before. In JSON and YAML mode it goes to
+// stderr, so stdout holds only the structured document.
+func Progressf(format string, args ...interface{}) {
+	writer := progressStdout
+	if getOutputFormat() != config.OutputFormatText {
+		writer = progressStderr
+	}
+	_, _ = fmt.Fprintf(writer, format, args...)
+}
+
 // getOutputFormat returns the configured output format
 func getOutputFormat() config.OutputFormat {
 	_, err := config.LoadConfig()

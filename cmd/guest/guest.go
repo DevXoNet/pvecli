@@ -9,12 +9,15 @@
 package guest
 
 import (
+	"bufio"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -79,6 +82,9 @@ var restoreCmd = &cobra.Command{
 	Short: "Restore a guest, with an explicit identity-mismatch override",
 	Args:  cobra.ExactArgs(1), SilenceUsage: true, SilenceErrors: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if timeout, _ := cmd.Flags().GetInt("timeout"); timeout <= 0 {
+			return fmt.Errorf("--timeout must be at least 1 second")
+		}
 		archive, _ := cmd.Flags().GetString("archive")
 		if archive == "" {
 			return fmt.Errorf("--archive is required")
@@ -91,6 +97,9 @@ var restoreCmd = &cobra.Command{
 		kind, _ := cmd.Flags().GetString("type")
 		if id, convErr := strconv.Atoi(args[0]); convErr == nil && (node == "" || kind == "") {
 			foundNode, foundKind, findErr := client.FindVM(id)
+			if findErr != nil && !errors.Is(findErr, pve.ErrNotFound) {
+				return fmt.Errorf("cannot check whether guest %d exists: %w", id, findErr)
+			}
 			if findErr == nil {
 				if node == "" {
 					node = foundNode
@@ -117,7 +126,9 @@ var restoreCmd = &cobra.Command{
 			form["restore"] = "1"
 		}
 		addString(cmd, form, "storage", "storage")
-		addString(cmd, form, "password", "password")
+		if err := addPassword(cmd, form); err != nil {
+			return err
+		}
 		addString(cmd, form, "ssh-public-keys", "ssh-public-keys")
 		if cmd.Flags().Changed("allow-identity-mismatch") {
 			value, _ := cmd.Flags().GetBool("allow-identity-mismatch")
@@ -125,17 +136,38 @@ var restoreCmd = &cobra.Command{
 		}
 		if cmd.Flags().Changed("force") {
 			value, _ := cmd.Flags().GetBool("force")
+			if value {
+				if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Overwrite guest %s on %s with %s? Its current disks are destroyed", args[0], node, archive)); err != nil {
+					return err
+				}
+			}
 			form["force"] = pve.BoolForm(value)
 		}
 		if cmd.Flags().Changed("unique") {
 			value, _ := cmd.Flags().GetBool("unique")
 			form["unique"] = pve.BoolForm(value)
 		}
+		noWait, _ := cmd.Flags().GetBool("no-wait")
+		if !noWait {
+			output.Progressf("Restoring %s %s on %s...\n", kind, args[0], node)
+		}
 		data, err := client.RestoreGuest(node, kind, form)
 		if err != nil {
 			return err
 		}
-		return output.Print(map[string]interface{}{"node": node, "type": kind, "vmid": args[0], "task": data})
+		timeout, _ := cmd.Flags().GetInt("timeout")
+		upid, err := client.WaitIfTask(node, data, !noWait, timeout)
+		if err != nil {
+			return fmt.Errorf("restore of %s: %w", args[0], err)
+		}
+		message := fmt.Sprintf("Guest %s restored", args[0])
+		if noWait {
+			message = "Restore task started"
+			if upid != "" {
+				message += "; follow it with: pvecli task wait " + upid
+			}
+		}
+		return output.PrintSuccess(message, map[string]interface{}{"node": node, "type": kind, "vmid": args[0], "task_id": upid})
 	},
 }
 
@@ -183,11 +215,18 @@ Proxmox VE 9.3 examples:
 		if kind == "" {
 			kind = foundKind
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Change the configuration of %s %s on %s (%s)?", kind, args[0], node, prompt.Keys(form))); err != nil {
+			return err
+		}
 		data, err := client.SetGuestConfig(node, kind, args[0], form)
 		if err != nil {
 			return err
 		}
-		return output.Print(map[string]interface{}{"node": node, "type": kind, "vmid": id, "task": data})
+		upid, err := client.WaitIfTask(node, data, true, 300)
+		if err != nil {
+			return fmt.Errorf("configuration change of %d failed: %w", id, err)
+		}
+		return output.PrintSuccess(fmt.Sprintf("Configuration of guest %d updated", id), map[string]interface{}{"node": node, "type": kind, "vmid": id, "task_id": upid})
 	},
 }
 
@@ -257,6 +296,30 @@ func clusterID(data interface{}) string {
 	return ""
 }
 
+// addPassword sets the container root password from --password or, so that
+// it does not appear in the process list or shell history, from the first
+// line of stdin with --password-stdin.
+func addPassword(cmd *cobra.Command, form map[string]string) error {
+	fromStdin, _ := cmd.Flags().GetBool("password-stdin")
+	if !fromStdin {
+		addString(cmd, form, "password", "password")
+		return nil
+	}
+	if cmd.Flags().Changed("password") {
+		return fmt.Errorf("--password and --password-stdin cannot be used together")
+	}
+	line, err := bufio.NewReader(cmd.InOrStdin()).ReadString('\n')
+	if err != nil && line == "" {
+		return fmt.Errorf("read password from stdin: %w", err)
+	}
+	password := strings.TrimRight(line, "\r\n")
+	if password == "" {
+		return fmt.Errorf("--password-stdin: stdin did not contain a password")
+	}
+	form["password"] = password
+	return nil
+}
+
 func addString(cmd *cobra.Command, form map[string]string, flag, key string) {
 	if cmd.Flags().Changed(flag) {
 		value, _ := cmd.Flags().GetString(flag)
@@ -273,11 +336,20 @@ func Init(root *cobra.Command) {
 	restoreCmd.Flags().Bool("allow-identity-mismatch", false, "Restore a backup whose guest uid belongs to another guest")
 	restoreCmd.Flags().Bool("force", false, "Overwrite an existing guest")
 	restoreCmd.Flags().Bool("unique", false, "Assign new MAC addresses and do not adopt the backup guest uid")
-	restoreCmd.Flags().String("password", "", "Root password applied when restoring a container")
+	restoreCmd.Flags().String("password", "", "Root password applied when restoring a container (visible in the process list; prefer --password-stdin)")
+	restoreCmd.Flags().Bool("no-wait", false, "Return once the restore task is queued")
+	restoreCmd.Flags().Int("timeout", 6*3600, "Seconds to wait for the restore task")
+	restoreCmd.Flags().Bool("password-stdin", false, "Read the container root password from the first line of stdin")
 	restoreCmd.Flags().String("ssh-public-keys", "", "SSH public keys applied when restoring a container")
 	configCmd.Flags().StringArray("set", nil, "Configuration key=value; repeat for several keys")
 	configCmd.Flags().String("node", "", "Node that owns the guest")
 	configCmd.Flags().String("type", "", "qemu or lxc")
 	guestCmd.AddCommand(identityCmd, restoreCmd, configCmd)
 	root.AddCommand(guestCmd)
+}
+
+// Destructive commands ask for confirmation; --yes skips the question.
+func init() {
+	prompt.AddYesFlag(configCmd)
+	prompt.AddYesFlag(restoreCmd)
 }

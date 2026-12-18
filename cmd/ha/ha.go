@@ -14,6 +14,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -70,6 +71,9 @@ var rulesCreateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Create HA rule %s (%s)? HA may move guests to satisfy it.", args[0], form["type"])); err != nil {
+			return err
+		}
 		data, err := client.CreateHARule(form)
 		if err != nil {
 			return err
@@ -103,6 +107,9 @@ var rulesUpdateCmd = &cobra.Command{
 		if len(form) == 1 {
 			return fmt.Errorf("set at least one rule field")
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Change HA rule %s (%s)? HA may move guests to satisfy it.", args[0], prompt.Keys(form, "type"))); err != nil {
+			return err
+		}
 		data, err := client.UpdateHARule(args[0], form)
 		if err != nil {
 			return err
@@ -120,6 +127,9 @@ var rulesDeleteCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := newClient()
 		if err != nil {
+			return err
+		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Delete HA rule %s?", args[0])); err != nil {
 			return err
 		}
 		if _, err := client.DeleteHARule(args[0]); err != nil {
@@ -153,6 +163,9 @@ var migrateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Move HA resource %s to %s?", args[0], form["node"])); err != nil {
+			return err
+		}
 		data, err := client.MigrateHAResource(args[0], form)
 		if err != nil {
 			return err
@@ -170,6 +183,11 @@ var maintenanceCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if args[1] != "enable" && args[1] != "disable" {
 			return fmt.Errorf("mode must be enable or disable")
+		}
+		if args[1] == "enable" {
+			if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Put node %s into HA maintenance? HA guests are migrated away", args[0])); err != nil {
+				return err
+			}
 		}
 		client, err := newClient()
 		if err != nil {
@@ -254,4 +272,13 @@ func Init(root *cobra.Command) {
 	migrateCmd.Flags().Bool("with-conntrack-state", false, "Migrate conntrack entries for a running VM")
 	haCmd.AddCommand(rulesCmd, maintenanceCmd, migrateCmd)
 	root.AddCommand(haCmd)
+}
+
+// Destructive commands ask for confirmation; --yes skips the question.
+func init() {
+	prompt.AddYesFlag(migrateCmd)
+	prompt.AddYesFlag(rulesUpdateCmd)
+	prompt.AddYesFlag(rulesCreateCmd)
+	prompt.AddYesFlag(rulesDeleteCmd)
+	prompt.AddYesFlag(maintenanceCmd)
 }

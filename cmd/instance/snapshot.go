@@ -20,6 +20,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -42,7 +43,7 @@ var snapshotCmd = &cobra.Command{
 A snapshot captures the current state of the VM/container and can be used to restore it later.
 
 Example:
-  pvecli snapshot 230
+  pvecli snapshot 230 --name before-upgrade
   pvecli snapshot 202 --name my-snapshot --description "Before upgrade"
   pvecli snapshot 114 --name my-snapshot --description "Before upgrade" --no-ram`,
 	Args: cobra.ExactArgs(1),
@@ -111,6 +112,9 @@ Example:
 		if snapshotName == "" {
 			return fmt.Errorf("--name flag is required")
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Delete snapshot %q of guest %s?", snapshotName, vmid)); err != nil {
+			return err
+		}
 
 		// Load configuration
 		cfg, err := config.LoadConfig()
@@ -171,4 +175,9 @@ func waitForGuestTask(client *pve.Client, node, taskID string, timeout int) erro
 		timeout = 300
 	}
 	return client.WaitForTask(node, taskID, timeout)
+}
+
+// Destructive commands ask for confirmation; --yes skips the question.
+func init() {
+	prompt.AddYesFlag(snapshotDelCmd)
 }

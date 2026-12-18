@@ -19,6 +19,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -49,16 +50,22 @@ var shutdownCmd = &cobra.Command{
 			return err
 		}
 
-		// Shutdown
-		err = client.ShutdownInstance(node, vmid, instanceType, shutdownForce)
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Shut down %s %s on %s?", instanceType, vmid, node)); err != nil {
+			return err
+		}
+		upid, err := client.ShutdownInstance(node, vmid, instanceType, shutdownForce)
 		if err != nil {
 			return fmt.Errorf("failed to shutdown: %w", err)
 		}
-
-		msg := fmt.Sprintf("Instance %s shutdown gracefully", vmid)
-		if shutdownForce {
-			msg = fmt.Sprintf("Instance %s forcefully shutdown", vmid)
+		if err := finishTask(cmd, client, node, vmid, upid); err != nil {
+			return fmt.Errorf("shutdown of %s did not complete: %w", vmid, err)
 		}
+
+		msg := fmt.Sprintf("Instance %s shut down", vmid)
+		if shutdownForce {
+			msg = fmt.Sprintf("Instance %s shut down (forced stop after the timeout)", vmid)
+		}
+		msg = doneMessage(cmd, msg, fmt.Sprintf("Shutdown of %s queued (task %s)", vmid, upid))
 
 		return output.PrintSuccess(msg, map[string]interface{}{
 			"vmid":   vmid,
@@ -68,4 +75,10 @@ var shutdownCmd = &cobra.Command{
 			"force":  shutdownForce,
 		})
 	},
+}
+
+func init() {
+	prompt.AddYesFlag(shutdownCmd)
+	shutdownCmd.Flags().BoolVar(&shutdownForce, "force", false, "Stop the guest if it has not shut down when the task times out")
+	addWaitFlags(shutdownCmd, 300)
 }

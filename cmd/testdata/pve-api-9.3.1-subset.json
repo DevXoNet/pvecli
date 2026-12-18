@@ -1,0 +1,8316 @@
+{
+ "endpoints": {
+  "/access/users/{userid}/token": {
+   "GET": {
+    "params": {
+     "userid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/cluster/ceph/flags": {
+   "GET": {
+    "params": {},
+    "returns": "array"
+   },
+   "PUT": {
+    "params": {
+     "noautoscale": {
+      "type": "boolean"
+     },
+     "nobackfill": {
+      "type": "boolean"
+     },
+     "nodeep-scrub": {
+      "type": "boolean"
+     },
+     "nodown": {
+      "type": "boolean"
+     },
+     "noin": {
+      "type": "boolean"
+     },
+     "noout": {
+      "type": "boolean"
+     },
+     "norebalance": {
+      "type": "boolean"
+     },
+     "norecover": {
+      "type": "boolean"
+     },
+     "noscrub": {
+      "type": "boolean"
+     },
+     "notieragent": {
+      "type": "boolean"
+     },
+     "noup": {
+      "type": "boolean"
+     },
+     "pause": {
+      "type": "boolean"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/cluster/ceph/flags/{flag}": {
+   "GET": {
+    "params": {
+     "flag": {
+      "enum": [
+       "noautoscale",
+       "nobackfill",
+       "nodeep-scrub",
+       "nodown",
+       "noin",
+       "noout",
+       "norebalance",
+       "norecover",
+       "noscrub",
+       "notieragent",
+       "noup",
+       "pause"
+      ],
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "boolean"
+   },
+   "PUT": {
+    "params": {
+     "flag": {
+      "enum": [
+       "noautoscale",
+       "nobackfill",
+       "nodeep-scrub",
+       "nodown",
+       "noin",
+       "noout",
+       "norebalance",
+       "norecover",
+       "noscrub",
+       "notieragent",
+       "noup",
+       "pause"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "value": {
+      "required": true,
+      "type": "boolean"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/ceph/metadata": {
+   "GET": {
+    "params": {
+     "scope": {
+      "enum": [
+       "all",
+       "versions"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/cluster/ceph/restart-bulk": {
+   "POST": {
+    "params": {
+     "dry-run": {
+      "type": "boolean"
+     },
+     "force": {
+      "type": "boolean"
+     },
+     "only-outdated": {
+      "type": "boolean"
+     },
+     "service-type": {
+      "enum": [
+       "mon",
+       "mgr",
+       "mds",
+       "osd"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "timeout": {
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/cluster/ceph/status": {
+   "GET": {
+    "params": {},
+    "returns": "object"
+   }
+  },
+  "/cluster/ha/resources/{sid}": {
+   "DELETE": {
+    "params": {
+     "purge": {
+      "type": "boolean"
+     },
+     "sid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "sid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "auto-rebalance": {
+      "type": "boolean"
+     },
+     "comment": {
+      "type": "string"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "failback": {
+      "type": "boolean"
+     },
+     "group": {
+      "type": "string"
+     },
+     "max_relocate": {
+      "type": "integer"
+     },
+     "max_restart": {
+      "type": "integer"
+     },
+     "sid": {
+      "required": true,
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "started",
+       "stopped",
+       "enabled",
+       "disabled",
+       "ignored"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/ha/resources/{sid}/migrate": {
+   "POST": {
+    "params": {
+     "resource-type": {
+      "enum": [
+       "ct",
+       "vm"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "object",
+    "type_property": "resource-type",
+    "variants": {
+     "ct": {
+      "node": {
+       "required": true,
+       "type": "string"
+      },
+      "sid": {
+       "required": true,
+       "type": "string"
+      },
+      "skip-config-check": {
+       "type": "boolean"
+      }
+     },
+     "vm": {
+      "node": {
+       "required": true,
+       "type": "string"
+      },
+      "sid": {
+       "required": true,
+       "type": "string"
+      },
+      "skip-config-check": {
+       "type": "boolean"
+      },
+      "with-conntrack-state": {
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  },
+  "/cluster/ha/rules": {
+   "GET": {
+    "params": {
+     "resource": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "node-affinity",
+       "resource-affinity"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "rule": {
+      "required": true,
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "node-affinity",
+       "resource-affinity"
+      ],
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null",
+    "type_property": "type",
+    "variants": {
+     "node-affinity": {
+      "affinity": {
+       "enum": [
+        "positive",
+        "negative"
+       ],
+       "type": "string"
+      },
+      "comment": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "required": true,
+       "type": "string"
+      },
+      "resources": {
+       "required": true,
+       "type": "string"
+      },
+      "strict": {
+       "type": "boolean"
+      }
+     },
+     "resource-affinity": {
+      "affinity": {
+       "enum": [
+        "positive",
+        "negative"
+       ],
+       "required": true,
+       "type": "string"
+      },
+      "comment": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "resources": {
+       "required": true,
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "/cluster/ha/rules/{rule}": {
+   "DELETE": {
+    "params": {
+     "rule": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "rule": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "delete": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "rule": {
+      "required": true,
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "node-affinity",
+       "resource-affinity"
+      ],
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null",
+    "type_property": "type",
+    "variants": {
+     "node-affinity": {
+      "affinity": {
+       "enum": [
+        "positive",
+        "negative"
+       ],
+       "type": "string"
+      },
+      "comment": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "resources": {
+       "type": "string"
+      },
+      "strict": {
+       "type": "boolean"
+      }
+     },
+     "resource-affinity": {
+      "affinity": {
+       "enum": [
+        "positive",
+        "negative"
+       ],
+       "type": "string"
+      },
+      "comment": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "resources": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "/cluster/multipath/overrides": {
+   "GET": {
+    "params": {},
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "digest": {
+      "type": "string"
+     },
+     "overrides": {
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/multipath/wwid": {
+   "GET": {
+    "params": {},
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "alias": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "no-path-retry": {
+      "type": "string"
+     },
+     "nodes": {
+      "type": "string"
+     },
+     "paths-expected": {
+      "type": "integer"
+     },
+     "wwid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/multipath/wwid/{wwid}": {
+   "DELETE": {
+    "params": {
+     "digest": {
+      "type": "string"
+     },
+     "wwid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "wwid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "alias": {
+      "type": "string"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "no-path-retry": {
+      "type": "string"
+     },
+     "nodes": {
+      "type": "string"
+     },
+     "paths-expected": {
+      "type": "integer"
+     },
+     "wwid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/nextid": {
+   "GET": {
+    "params": {
+     "vmid": {
+      "type": "integer"
+     }
+    },
+    "returns": "integer"
+   }
+  },
+  "/cluster/notifications/matchers": {
+   "GET": {
+    "params": {},
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "comment": {
+      "type": "string"
+     },
+     "disable": {
+      "type": "boolean"
+     },
+     "expression": {
+      "type": "string"
+     },
+     "invert-match": {
+      "type": "boolean"
+     },
+     "match-calendar": {
+      "type": "array"
+     },
+     "match-field": {
+      "type": "array"
+     },
+     "match-severity": {
+      "type": "array"
+     },
+     "mode": {
+      "enum": [
+       "all",
+       "any"
+      ],
+      "type": "string"
+     },
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "target": {
+      "type": "array"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/notifications/matchers/{name}": {
+   "DELETE": {
+    "params": {
+     "name": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "migrate-to-expression": {
+      "type": "boolean"
+     },
+     "name": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "comment": {
+      "type": "string"
+     },
+     "delete": {
+      "type": "array"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "disable": {
+      "type": "boolean"
+     },
+     "expression": {
+      "type": "string"
+     },
+     "invert-match": {
+      "type": "boolean"
+     },
+     "match-calendar": {
+      "type": "array"
+     },
+     "match-field": {
+      "type": "array"
+     },
+     "match-severity": {
+      "type": "array"
+     },
+     "mode": {
+      "enum": [
+       "all",
+       "any"
+      ],
+      "type": "string"
+     },
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "target": {
+      "type": "array"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/options": {
+   "GET": {
+    "params": {},
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "bwlimit": {
+      "type": "string"
+     },
+     "consent-text": {
+      "type": "string"
+     },
+     "console": {
+      "enum": [
+       "applet",
+       "vv",
+       "html5",
+       "xtermjs"
+      ],
+      "type": "string"
+     },
+     "crs": {
+      "type": "string"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "email_from": {
+      "type": "string"
+     },
+     "fencing": {
+      "enum": [
+       "watchdog",
+       "hardware",
+       "both"
+      ],
+      "type": "string"
+     },
+     "ha": {
+      "type": "string"
+     },
+     "http_proxy": {
+      "type": "string"
+     },
+     "keyboard": {
+      "enum": [
+       "de",
+       "de-ch",
+       "da",
+       "en-gb",
+       "en-us",
+       "es",
+       "fi",
+       "fr",
+       "fr-be",
+       "fr-ca",
+       "fr-ch",
+       "hu",
+       "is",
+       "it",
+       "ja",
+       "lt",
+       "mk",
+       "nl",
+       "no",
+       "pl",
+       "pt",
+       "pt-br",
+       "sv",
+       "sl",
+       "tr"
+      ],
+      "type": "string"
+     },
+     "language": {
+      "enum": [
+       "ar",
+       "ca",
+       "da",
+       "de",
+       "en",
+       "es",
+       "eu",
+       "fa",
+       "fr",
+       "hr",
+       "he",
+       "it",
+       "ja",
+       "ka",
+       "kr",
+       "nb",
+       "nl",
+       "nn",
+       "pl",
+       "pt_BR",
+       "ru",
+       "sl",
+       "sv",
+       "tr",
+       "ukr",
+       "zh_CN",
+       "zh_TW"
+      ],
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     },
+     "mac_prefix": {
+      "type": "string"
+     },
+     "max_workers": {
+      "type": "integer"
+     },
+     "migration": {
+      "type": "string"
+     },
+     "migration_unsecure": {
+      "type": "boolean"
+     },
+     "next-id": {
+      "type": "string"
+     },
+     "notify": {
+      "type": "string"
+     },
+     "registered-tags": {
+      "type": "string"
+     },
+     "replication": {
+      "type": "string"
+     },
+     "tag-style": {
+      "type": "string"
+     },
+     "token-policy": {
+      "type": "string"
+     },
+     "u2f": {
+      "type": "string"
+     },
+     "user-tag-access": {
+      "type": "string"
+     },
+     "webauthn": {
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/replication": {
+   "GET": {
+    "params": {},
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "comment": {
+      "type": "string"
+     },
+     "disable": {
+      "type": "boolean"
+     },
+     "id": {
+      "required": true,
+      "type": "string"
+     },
+     "rate": {
+      "type": "number"
+     },
+     "remove_job": {
+      "enum": [
+       "local",
+       "full"
+      ],
+      "type": "string"
+     },
+     "schedule": {
+      "type": "string"
+     },
+     "skip-freeze-fs": {
+      "type": "boolean"
+     },
+     "source": {
+      "type": "string"
+     },
+     "target": {
+      "required": true,
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "local"
+      ],
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/replication/{id}": {
+   "DELETE": {
+    "params": {
+     "force": {
+      "type": "boolean"
+     },
+     "id": {
+      "required": true,
+      "type": "string"
+     },
+     "keep": {
+      "type": "boolean"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "id": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "comment": {
+      "type": "string"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "disable": {
+      "type": "boolean"
+     },
+     "id": {
+      "required": true,
+      "type": "string"
+     },
+     "rate": {
+      "type": "number"
+     },
+     "remove_job": {
+      "enum": [
+       "local",
+       "full"
+      ],
+      "type": "string"
+     },
+     "schedule": {
+      "type": "string"
+     },
+     "skip-freeze-fs": {
+      "type": "boolean"
+     },
+     "source": {
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/resources": {
+   "GET": {
+    "params": {
+     "type": {
+      "enum": [
+       "vm",
+       "storage",
+       "node",
+       "sdn"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/cluster/san/status": {
+   "GET": {
+    "params": {},
+    "returns": "object"
+   }
+  },
+  "/cluster/sdn": {
+   "GET": {
+    "params": {},
+    "returns": "array"
+   },
+   "PUT": {
+    "params": {
+     "lock-token": {
+      "type": "string"
+     },
+     "release-lock": {
+      "type": "boolean"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/cluster/sdn/fabrics/all": {
+   "GET": {
+    "params": {
+     "pending": {
+      "type": "boolean"
+     },
+     "running": {
+      "type": "boolean"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/cluster/sdn/fabrics/fabric": {
+   "GET": {
+    "params": {
+     "pending": {
+      "type": "boolean"
+     },
+     "running": {
+      "type": "boolean"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "area": {
+      "type": "string"
+     },
+     "csnp_interval": {
+      "type": "number"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "hello_interval": {
+      "type": "number"
+     },
+     "id": {
+      "required": true,
+      "type": "string"
+     },
+     "ip6_prefix": {
+      "type": "string"
+     },
+     "ip_prefix": {
+      "type": "string"
+     },
+     "lock-token": {
+      "type": "string"
+     },
+     "persistent_keepalive": {
+      "type": "number"
+     },
+     "protocol": {
+      "enum": [
+       "openfabric",
+       "ospf",
+       "wireguard",
+       "bgp"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "redistribute": {
+      "required": true,
+      "type": "array"
+     },
+     "route_filter": {
+      "type": "string"
+     },
+     "zone": {
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/sdn/zones": {
+   "GET": {
+    "params": {
+     "pending": {
+      "type": "boolean"
+     },
+     "running": {
+      "type": "boolean"
+     },
+     "type": {
+      "enum": [
+       "evpn",
+       "faucet",
+       "qinq",
+       "simple",
+       "vlan",
+       "vxlan"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "advertise-subnets": {
+      "type": "boolean"
+     },
+     "bridge": {
+      "type": "string"
+     },
+     "bridge-disable-mac-learning": {
+      "type": "boolean"
+     },
+     "controller": {
+      "type": "string"
+     },
+     "ct-zone": {
+      "type": "integer"
+     },
+     "dedicated-vrf": {
+      "type": "boolean"
+     },
+     "dhcp": {
+      "enum": [
+       "dnsmasq"
+      ],
+      "type": "string"
+     },
+     "disable-arp-nd-suppression": {
+      "type": "boolean"
+     },
+     "dns": {
+      "type": "string"
+     },
+     "dnszone": {
+      "type": "string"
+     },
+     "dp-id": {
+      "type": "integer"
+     },
+     "exitnodes": {
+      "type": "string"
+     },
+     "exitnodes-local-routing": {
+      "type": "boolean"
+     },
+     "exitnodes-primary": {
+      "type": "string"
+     },
+     "fabric": {
+      "type": "string"
+     },
+     "ipam": {
+      "type": "string"
+     },
+     "lock-token": {
+      "type": "string"
+     },
+     "mac": {
+      "type": "string"
+     },
+     "mtu": {
+      "type": "integer"
+     },
+     "nodes": {
+      "type": "string"
+     },
+     "peers": {
+      "type": "string"
+     },
+     "reversedns": {
+      "type": "string"
+     },
+     "route": {
+      "type": "array"
+     },
+     "rt-import": {
+      "type": "string"
+     },
+     "secondary-controllers": {
+      "type": "array"
+     },
+     "tag": {
+      "type": "integer"
+     },
+     "type": {
+      "enum": [
+       "evpn",
+       "faucet",
+       "qinq",
+       "simple",
+       "vlan",
+       "vxlan"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "vlan-protocol": {
+      "enum": [
+       "802.1q",
+       "802.1ad"
+      ],
+      "type": "string"
+     },
+     "vrf-vxlan": {
+      "type": "integer"
+     },
+     "vxlan-port": {
+      "type": "integer"
+     },
+     "zone": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/sdn/zones/{zone}": {
+   "DELETE": {
+    "params": {
+     "lock-token": {
+      "type": "string"
+     },
+     "zone": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "pending": {
+      "type": "boolean"
+     },
+     "running": {
+      "type": "boolean"
+     },
+     "zone": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "PUT": {
+    "params": {
+     "advertise-subnets": {
+      "type": "boolean"
+     },
+     "bridge": {
+      "type": "string"
+     },
+     "bridge-disable-mac-learning": {
+      "type": "boolean"
+     },
+     "controller": {
+      "type": "string"
+     },
+     "ct-zone": {
+      "type": "integer"
+     },
+     "dedicated-vrf": {
+      "type": "boolean"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "dhcp": {
+      "enum": [
+       "dnsmasq"
+      ],
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "disable-arp-nd-suppression": {
+      "type": "boolean"
+     },
+     "dns": {
+      "type": "string"
+     },
+     "dnszone": {
+      "type": "string"
+     },
+     "dp-id": {
+      "type": "integer"
+     },
+     "exitnodes": {
+      "type": "string"
+     },
+     "exitnodes-local-routing": {
+      "type": "boolean"
+     },
+     "exitnodes-primary": {
+      "type": "string"
+     },
+     "fabric": {
+      "type": "string"
+     },
+     "ipam": {
+      "type": "string"
+     },
+     "lock-token": {
+      "type": "string"
+     },
+     "mac": {
+      "type": "string"
+     },
+     "mtu": {
+      "type": "integer"
+     },
+     "nodes": {
+      "type": "string"
+     },
+     "peers": {
+      "type": "string"
+     },
+     "reversedns": {
+      "type": "string"
+     },
+     "route": {
+      "type": "array"
+     },
+     "rt-import": {
+      "type": "string"
+     },
+     "secondary-controllers": {
+      "type": "array"
+     },
+     "tag": {
+      "type": "integer"
+     },
+     "vlan-protocol": {
+      "enum": [
+       "802.1q",
+       "802.1ad"
+      ],
+      "type": "string"
+     },
+     "vrf-vxlan": {
+      "type": "integer"
+     },
+     "vxlan-port": {
+      "type": "integer"
+     },
+     "zone": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/cluster/status": {
+   "GET": {
+    "params": {},
+    "returns": "array"
+   }
+  },
+  "/nodes": {
+   "GET": {
+    "params": {},
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/access-log": {
+   "GET": {
+    "params": {
+     "after": {
+      "type": "string"
+     },
+     "auth-id": {
+      "type": "string"
+     },
+     "auth-id-exact": {
+      "type": "boolean"
+     },
+     "client": {
+      "type": "string"
+     },
+     "cursor": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "max-status": {
+      "type": "integer"
+     },
+     "method": {
+      "type": "string"
+     },
+     "min-status": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "path-group": {
+      "type": "string"
+     },
+     "search": {
+      "type": "string"
+     },
+     "since": {
+      "type": "integer"
+     },
+     "until": {
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/aplinfo": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "storage": {
+      "required": true,
+      "type": "string"
+     },
+     "template": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/apt": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/apt/history": {
+   "GET": {
+    "params": {
+     "limit": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "package": {
+      "type": "string"
+     },
+     "since": {
+      "type": "integer"
+     },
+     "until": {
+      "type": "integer"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/capabilities": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/ceph": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/ceph/fs/{name}": {
+   "DELETE": {
+    "params": {
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "remove-pools": {
+      "type": "boolean"
+     },
+     "remove-storages": {
+      "type": "boolean"
+     }
+    },
+    "returns": "string"
+   },
+   "POST": {
+    "params": {
+     "add-storage": {
+      "type": "boolean"
+     },
+     "name": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pg_num": {
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/ceph/mds/{name}": {
+   "DELETE": {
+    "params": {
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   },
+   "POST": {
+    "params": {
+     "hotstandby": {
+      "type": "boolean"
+     },
+     "name": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/ceph/mgr/{id}": {
+   "DELETE": {
+    "params": {
+     "id": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   },
+   "POST": {
+    "params": {
+     "id": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/ceph/mon/{monid}": {
+   "DELETE": {
+    "params": {
+     "monid": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   },
+   "POST": {
+    "params": {
+     "mon-address": {
+      "type": "string"
+     },
+     "monid": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/ceph/osd": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "POST": {
+    "params": {
+     "crush-device-class": {
+      "type": "string"
+     },
+     "db_dev": {
+      "type": "string"
+     },
+     "db_dev_size": {
+      "type": "number"
+     },
+     "dev": {
+      "required": true,
+      "type": "string"
+     },
+     "encrypted": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "osds-per-device": {
+      "type": "integer"
+     },
+     "wal_dev": {
+      "type": "string"
+     },
+     "wal_dev_size": {
+      "type": "number"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/ceph/osd/{osdid}": {
+   "DELETE": {
+    "params": {
+     "cleanup": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "osdid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   },
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "osdid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/ceph/osd/{osdid}/in": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "osdid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/ceph/osd/{osdid}/lv-info": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "osdid": {
+      "required": true,
+      "type": "integer"
+     },
+     "type": {
+      "enum": [
+       "block",
+       "db",
+       "wal"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/ceph/osd/{osdid}/metadata": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "osdid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/ceph/osd/{osdid}/out": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "osdid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/ceph/osd/{osdid}/scrub": {
+   "POST": {
+    "params": {
+     "deep": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "osdid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/ceph/pool": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "add_storages": {
+      "type": "boolean"
+     },
+     "application": {
+      "enum": [
+       "rbd",
+       "cephfs",
+       "rgw"
+      ],
+      "type": "string"
+     },
+     "crush_rule": {
+      "type": "string"
+     },
+     "erasure-coding": {
+      "type": "string"
+     },
+     "min_size": {
+      "type": "integer"
+     },
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pg_autoscale_mode": {
+      "enum": [
+       "on",
+       "off",
+       "warn"
+      ],
+      "type": "string"
+     },
+     "pg_num": {
+      "type": "integer"
+     },
+     "pg_num_min": {
+      "type": "integer"
+     },
+     "size": {
+      "type": "integer"
+     },
+     "target_size": {
+      "type": "string"
+     },
+     "target_size_ratio": {
+      "type": "number"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/ceph/pool/{name}": {
+   "DELETE": {
+    "params": {
+     "force": {
+      "type": "boolean"
+     },
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "remove_ecprofile": {
+      "type": "boolean"
+     },
+     "remove_storages": {
+      "type": "boolean"
+     }
+    },
+    "returns": "string"
+   },
+   "GET": {
+    "params": {
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   },
+   "PUT": {
+    "params": {
+     "application": {
+      "enum": [
+       "rbd",
+       "cephfs",
+       "rgw"
+      ],
+      "type": "string"
+     },
+     "crush_rule": {
+      "type": "string"
+     },
+     "min_size": {
+      "type": "integer"
+     },
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pg_autoscale_mode": {
+      "enum": [
+       "on",
+       "off",
+       "warn"
+      ],
+      "type": "string"
+     },
+     "pg_num": {
+      "type": "integer"
+     },
+     "pg_num_min": {
+      "type": "integer"
+     },
+     "size": {
+      "type": "integer"
+     },
+     "target_size": {
+      "type": "string"
+     },
+     "target_size_ratio": {
+      "type": "number"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/ceph/pool/{name}/status": {
+   "GET": {
+    "params": {
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "verbose": {
+      "type": "boolean"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/ceph/releases": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/ceph/restart-bulk": {
+   "POST": {
+    "params": {
+     "dry-run": {
+      "type": "boolean"
+     },
+     "force": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "only-outdated": {
+      "type": "boolean"
+     },
+     "resume": {
+      "type": "boolean"
+     },
+     "service-type": {
+      "enum": [
+       "osd"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "set-noout": {
+      "type": "boolean"
+     },
+     "timeout": {
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/ceph/status": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/certificates": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/config": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "property": {
+      "enum": [
+       "acme",
+       "acmedomain0",
+       "acmedomain1",
+       "acmedomain2",
+       "acmedomain3",
+       "acmedomain4",
+       "acmedomain5",
+       "ballooning-target",
+       "description",
+       "location",
+       "startall-onboot-delay",
+       "wakeonlan"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "acme": {
+      "type": "string"
+     },
+     "acmedomain[n]": {
+      "type": "string"
+     },
+     "ballooning-target": {
+      "type": "integer"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "location": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "startall-onboot-delay": {
+      "type": "integer"
+     },
+     "wakeonlan": {
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/disks": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/disks/directory/{name}": {
+   "DELETE": {
+    "params": {
+     "cleanup-config": {
+      "type": "boolean"
+     },
+     "cleanup-disks": {
+      "type": "boolean"
+     },
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/disks/lvm/{name}": {
+   "DELETE": {
+    "params": {
+     "cleanup-config": {
+      "type": "boolean"
+     },
+     "cleanup-disks": {
+      "type": "boolean"
+     },
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/disks/lvmthin/{name}": {
+   "DELETE": {
+    "params": {
+     "cleanup-config": {
+      "type": "boolean"
+     },
+     "cleanup-disks": {
+      "type": "boolean"
+     },
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "volume-group": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/disks/zfs/{name}": {
+   "DELETE": {
+    "params": {
+     "cleanup-config": {
+      "type": "boolean"
+     },
+     "cleanup-disks": {
+      "type": "boolean"
+     },
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   },
+   "GET": {
+    "params": {
+     "name": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/dns": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "dns1": {
+      "type": "string"
+     },
+     "dns2": {
+      "type": "string"
+     },
+     "dns3": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "search": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/execute": {
+   "POST": {
+    "params": {
+     "commands": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/firewall": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/firewall/options": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "delete": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "enable": {
+      "type": "boolean"
+     },
+     "log_level_forward": {
+      "enum": [
+       "emerg",
+       "alert",
+       "crit",
+       "err",
+       "warning",
+       "notice",
+       "info",
+       "debug",
+       "nolog"
+      ],
+      "type": "string"
+     },
+     "log_level_in": {
+      "enum": [
+       "emerg",
+       "alert",
+       "crit",
+       "err",
+       "warning",
+       "notice",
+       "info",
+       "debug",
+       "nolog"
+      ],
+      "type": "string"
+     },
+     "log_level_out": {
+      "enum": [
+       "emerg",
+       "alert",
+       "crit",
+       "err",
+       "warning",
+       "notice",
+       "info",
+       "debug",
+       "nolog"
+      ],
+      "type": "string"
+     },
+     "log_nf_conntrack": {
+      "type": "boolean"
+     },
+     "ndp": {
+      "type": "boolean"
+     },
+     "nf_conntrack_allow_invalid": {
+      "type": "boolean"
+     },
+     "nf_conntrack_helpers": {
+      "type": "string"
+     },
+     "nf_conntrack_max": {
+      "type": "integer"
+     },
+     "nf_conntrack_tcp_timeout_established": {
+      "type": "integer"
+     },
+     "nf_conntrack_tcp_timeout_syn_recv": {
+      "type": "integer"
+     },
+     "nftables": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "nosmurfs": {
+      "type": "boolean"
+     },
+     "protection_synflood": {
+      "type": "boolean"
+     },
+     "protection_synflood_burst": {
+      "type": "integer"
+     },
+     "protection_synflood_rate": {
+      "type": "integer"
+     },
+     "smurf_log_level": {
+      "enum": [
+       "emerg",
+       "alert",
+       "crit",
+       "err",
+       "warning",
+       "notice",
+       "info",
+       "debug",
+       "nolog"
+      ],
+      "type": "string"
+     },
+     "tcp_flags_log_level": {
+      "enum": [
+       "emerg",
+       "alert",
+       "crit",
+       "err",
+       "warning",
+       "notice",
+       "info",
+       "debug",
+       "nolog"
+      ],
+      "type": "string"
+     },
+     "tcpflags": {
+      "type": "boolean"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/firewall/rules/{pos}": {
+   "DELETE": {
+    "params": {
+     "digest": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pos": {
+      "type": "integer"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pos": {
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "action": {
+      "type": "string"
+     },
+     "comment": {
+      "type": "string"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "dest": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dport": {
+      "type": "string"
+     },
+     "enable": {
+      "type": "integer"
+     },
+     "icmp-type": {
+      "type": "string"
+     },
+     "iface": {
+      "type": "string"
+     },
+     "log": {
+      "enum": [
+       "emerg",
+       "alert",
+       "crit",
+       "err",
+       "warning",
+       "notice",
+       "info",
+       "debug",
+       "nolog"
+      ],
+      "type": "string"
+     },
+     "macro": {
+      "type": "string"
+     },
+     "moveto": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pos": {
+      "type": "integer"
+     },
+     "proto": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "sport": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "in",
+       "out",
+       "forward",
+       "group"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/hardware": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/hardware/pci/{pci-id-or-mapping}": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pci-id-or-mapping": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/hardware/pci/{pci-id-or-mapping}/mdev": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pci-id-or-mapping": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/hosts": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "POST": {
+    "params": {
+     "data": {
+      "required": true,
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/journal": {
+   "GET": {
+    "params": {
+     "endcursor": {
+      "type": "string"
+     },
+     "identifiers": {
+      "type": "boolean"
+     },
+     "kernel": {
+      "type": "boolean"
+     },
+     "lastentries": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "priority": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "since": {
+      "type": "integer"
+     },
+     "startcursor": {
+      "type": "string"
+     },
+     "structured": {
+      "type": "boolean"
+     },
+     "unit": {
+      "type": "string"
+     },
+     "units": {
+      "type": "boolean"
+     },
+     "until": {
+      "type": "integer"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/lxc": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "allow-identity-mismatch": {
+      "type": "boolean"
+     },
+     "arch": {
+      "enum": [
+       "amd64",
+       "i386",
+       "arm64",
+       "armhf",
+       "riscv32",
+       "riscv64"
+      ],
+      "type": "string"
+     },
+     "bwlimit": {
+      "type": "number"
+     },
+     "cmode": {
+      "enum": [
+       "shell",
+       "console",
+       "tty"
+      ],
+      "type": "string"
+     },
+     "console": {
+      "type": "boolean"
+     },
+     "cores": {
+      "type": "integer"
+     },
+     "cpulimit": {
+      "type": "number"
+     },
+     "cpuunits": {
+      "type": "integer"
+     },
+     "debug": {
+      "type": "boolean"
+     },
+     "description": {
+      "type": "string"
+     },
+     "dev[n]": {
+      "type": "string"
+     },
+     "entrypoint": {
+      "type": "string"
+     },
+     "env": {
+      "type": "string"
+     },
+     "features": {
+      "type": "string"
+     },
+     "force": {
+      "type": "boolean"
+     },
+     "ha-managed": {
+      "type": "boolean"
+     },
+     "hookscript": {
+      "type": "string"
+     },
+     "hostname": {
+      "type": "string"
+     },
+     "ignore-unpack-errors": {
+      "type": "boolean"
+     },
+     "lock": {
+      "enum": [
+       "backup",
+       "create",
+       "destroyed",
+       "disk",
+       "fstrim",
+       "migrate",
+       "mounted",
+       "rollback",
+       "snapshot",
+       "snapshot-delete"
+      ],
+      "type": "string"
+     },
+     "memory": {
+      "type": "integer"
+     },
+     "mp[n]": {
+      "type": "string"
+     },
+     "nameserver": {
+      "type": "string"
+     },
+     "net[n]": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "onboot": {
+      "type": "boolean"
+     },
+     "ostemplate": {
+      "required": true,
+      "type": "string"
+     },
+     "ostype": {
+      "enum": [
+       "debian",
+       "devuan",
+       "ubuntu",
+       "centos",
+       "fedora",
+       "opensuse",
+       "archlinux",
+       "alpine",
+       "gentoo",
+       "nixos",
+       "unmanaged"
+      ],
+      "type": "string"
+     },
+     "password": {
+      "type": "string"
+     },
+     "pool": {
+      "type": "string"
+     },
+     "protection": {
+      "type": "boolean"
+     },
+     "restore": {
+      "type": "boolean"
+     },
+     "rootfs": {
+      "type": "string"
+     },
+     "searchdomain": {
+      "type": "string"
+     },
+     "ssh-public-keys": {
+      "type": "string"
+     },
+     "start": {
+      "type": "boolean"
+     },
+     "startup": {
+      "type": "string"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "swap": {
+      "type": "integer"
+     },
+     "tags": {
+      "type": "string"
+     },
+     "template": {
+      "type": "boolean"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "tty": {
+      "type": "integer"
+     },
+     "unique": {
+      "type": "boolean"
+     },
+     "unprivileged": {
+      "type": "boolean"
+     },
+     "unused[n]": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/clone": {
+   "POST": {
+    "params": {
+     "bwlimit": {
+      "type": "number"
+     },
+     "description": {
+      "type": "string"
+     },
+     "full": {
+      "type": "boolean"
+     },
+     "hostname": {
+      "type": "string"
+     },
+     "newid": {
+      "required": true,
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pool": {
+      "type": "string"
+     },
+     "snapname": {
+      "type": "string"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/config": {
+   "GET": {
+    "params": {
+     "current": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "snapshot": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "arch": {
+      "enum": [
+       "amd64",
+       "i386",
+       "arm64",
+       "armhf",
+       "riscv32",
+       "riscv64"
+      ],
+      "type": "string"
+     },
+     "cmode": {
+      "enum": [
+       "shell",
+       "console",
+       "tty"
+      ],
+      "type": "string"
+     },
+     "console": {
+      "type": "boolean"
+     },
+     "cores": {
+      "type": "integer"
+     },
+     "cpulimit": {
+      "type": "number"
+     },
+     "cpuunits": {
+      "type": "integer"
+     },
+     "debug": {
+      "type": "boolean"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "dev[n]": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "entrypoint": {
+      "type": "string"
+     },
+     "env": {
+      "type": "string"
+     },
+     "features": {
+      "type": "string"
+     },
+     "hookscript": {
+      "type": "string"
+     },
+     "hostname": {
+      "type": "string"
+     },
+     "lock": {
+      "enum": [
+       "backup",
+       "create",
+       "destroyed",
+       "disk",
+       "fstrim",
+       "migrate",
+       "mounted",
+       "rollback",
+       "snapshot",
+       "snapshot-delete"
+      ],
+      "type": "string"
+     },
+     "memory": {
+      "type": "integer"
+     },
+     "mp[n]": {
+      "type": "string"
+     },
+     "nameserver": {
+      "type": "string"
+     },
+     "net[n]": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "onboot": {
+      "type": "boolean"
+     },
+     "ostype": {
+      "enum": [
+       "debian",
+       "devuan",
+       "ubuntu",
+       "centos",
+       "fedora",
+       "opensuse",
+       "archlinux",
+       "alpine",
+       "gentoo",
+       "nixos",
+       "unmanaged"
+      ],
+      "type": "string"
+     },
+     "protection": {
+      "type": "boolean"
+     },
+     "revert": {
+      "type": "string"
+     },
+     "rootfs": {
+      "type": "string"
+     },
+     "searchdomain": {
+      "type": "string"
+     },
+     "startup": {
+      "type": "string"
+     },
+     "swap": {
+      "type": "integer"
+     },
+     "tags": {
+      "type": "string"
+     },
+     "template": {
+      "type": "boolean"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "tty": {
+      "type": "integer"
+     },
+     "unprivileged": {
+      "type": "boolean"
+     },
+     "unused[n]": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/migrate": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   },
+   "POST": {
+    "params": {
+     "bwlimit": {
+      "type": "number"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "online": {
+      "type": "boolean"
+     },
+     "restart": {
+      "type": "boolean"
+     },
+     "skip-config-check": {
+      "type": "boolean"
+     },
+     "target": {
+      "required": true,
+      "type": "string"
+     },
+     "target-storage": {
+      "type": "string"
+     },
+     "timeout": {
+      "type": "integer"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/resize": {
+   "PUT": {
+    "params": {
+     "digest": {
+      "type": "string"
+     },
+     "disk": {
+      "enum": [
+       "rootfs",
+       "mp0",
+       "mp1",
+       "mp2",
+       "mp3",
+       "mp4",
+       "mp5",
+       "mp6",
+       "mp7",
+       "mp8",
+       "mp9",
+       "mp10",
+       "mp11",
+       "mp12",
+       "mp13",
+       "mp14",
+       "mp15",
+       "mp16",
+       "mp17",
+       "mp18",
+       "mp19",
+       "mp20",
+       "mp21",
+       "mp22",
+       "mp23",
+       "mp24",
+       "mp25",
+       "mp26",
+       "mp27",
+       "mp28",
+       "mp29",
+       "mp30",
+       "mp31",
+       "mp32",
+       "mp33",
+       "mp34",
+       "mp35",
+       "mp36",
+       "mp37",
+       "mp38",
+       "mp39",
+       "mp40",
+       "mp41",
+       "mp42",
+       "mp43",
+       "mp44",
+       "mp45",
+       "mp46",
+       "mp47",
+       "mp48",
+       "mp49",
+       "mp50",
+       "mp51",
+       "mp52",
+       "mp53",
+       "mp54",
+       "mp55",
+       "mp56",
+       "mp57",
+       "mp58",
+       "mp59",
+       "mp60",
+       "mp61",
+       "mp62",
+       "mp63",
+       "mp64",
+       "mp65",
+       "mp66",
+       "mp67",
+       "mp68",
+       "mp69",
+       "mp70",
+       "mp71",
+       "mp72",
+       "mp73",
+       "mp74",
+       "mp75",
+       "mp76",
+       "mp77",
+       "mp78",
+       "mp79",
+       "mp80",
+       "mp81",
+       "mp82",
+       "mp83",
+       "mp84",
+       "mp85",
+       "mp86",
+       "mp87",
+       "mp88",
+       "mp89",
+       "mp90",
+       "mp91",
+       "mp92",
+       "mp93",
+       "mp94",
+       "mp95",
+       "mp96",
+       "mp97",
+       "mp98",
+       "mp99",
+       "mp100",
+       "mp101",
+       "mp102",
+       "mp103",
+       "mp104",
+       "mp105",
+       "mp106",
+       "mp107",
+       "mp108",
+       "mp109",
+       "mp110",
+       "mp111",
+       "mp112",
+       "mp113",
+       "mp114",
+       "mp115",
+       "mp116",
+       "mp117",
+       "mp118",
+       "mp119",
+       "mp120",
+       "mp121",
+       "mp122",
+       "mp123",
+       "mp124",
+       "mp125",
+       "mp126",
+       "mp127",
+       "mp128",
+       "mp129",
+       "mp130",
+       "mp131",
+       "mp132",
+       "mp133",
+       "mp134",
+       "mp135",
+       "mp136",
+       "mp137",
+       "mp138",
+       "mp139",
+       "mp140",
+       "mp141",
+       "mp142",
+       "mp143",
+       "mp144",
+       "mp145",
+       "mp146",
+       "mp147",
+       "mp148",
+       "mp149",
+       "mp150",
+       "mp151",
+       "mp152",
+       "mp153",
+       "mp154",
+       "mp155",
+       "mp156",
+       "mp157",
+       "mp158",
+       "mp159",
+       "mp160",
+       "mp161",
+       "mp162",
+       "mp163",
+       "mp164",
+       "mp165",
+       "mp166",
+       "mp167",
+       "mp168",
+       "mp169",
+       "mp170",
+       "mp171",
+       "mp172",
+       "mp173",
+       "mp174",
+       "mp175",
+       "mp176",
+       "mp177",
+       "mp178",
+       "mp179",
+       "mp180",
+       "mp181",
+       "mp182",
+       "mp183",
+       "mp184",
+       "mp185",
+       "mp186",
+       "mp187",
+       "mp188",
+       "mp189",
+       "mp190",
+       "mp191",
+       "mp192",
+       "mp193",
+       "mp194",
+       "mp195",
+       "mp196",
+       "mp197",
+       "mp198",
+       "mp199",
+       "mp200",
+       "mp201",
+       "mp202",
+       "mp203",
+       "mp204",
+       "mp205",
+       "mp206",
+       "mp207",
+       "mp208",
+       "mp209",
+       "mp210",
+       "mp211",
+       "mp212",
+       "mp213",
+       "mp214",
+       "mp215",
+       "mp216",
+       "mp217",
+       "mp218",
+       "mp219",
+       "mp220",
+       "mp221",
+       "mp222",
+       "mp223",
+       "mp224",
+       "mp225",
+       "mp226",
+       "mp227",
+       "mp228",
+       "mp229",
+       "mp230",
+       "mp231",
+       "mp232",
+       "mp233",
+       "mp234",
+       "mp235",
+       "mp236",
+       "mp237",
+       "mp238",
+       "mp239",
+       "mp240",
+       "mp241",
+       "mp242",
+       "mp243",
+       "mp244",
+       "mp245",
+       "mp246",
+       "mp247",
+       "mp248",
+       "mp249",
+       "mp250",
+       "mp251",
+       "mp252",
+       "mp253",
+       "mp254",
+       "mp255"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "size": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/snapshot": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "description": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "snapname": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/snapshot/{snapname}": {
+   "DELETE": {
+    "params": {
+     "force": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "snapname": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   },
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "snapname": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/snapshot/{snapname}/rollback": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "snapname": {
+      "required": true,
+      "type": "string"
+     },
+     "start": {
+      "type": "boolean"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/status/current": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/status/reboot": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "timeout": {
+      "type": "integer"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/status/resume": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/status/shutdown": {
+   "POST": {
+    "params": {
+     "forceStop": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "timeout": {
+      "type": "integer"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/status/start": {
+   "POST": {
+    "params": {
+     "debug": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/status/stop": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "overrule-shutdown": {
+      "type": "boolean"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/status/suspend": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/lxc/{vmid}/template": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/maintenance": {
+   "PUT": {
+    "params": {
+     "maintenance-mode": {
+      "enum": [
+       "enable",
+       "disable"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/migrateall": {
+   "POST": {
+    "params": {
+     "max-workers": {
+      "type": "integer"
+     },
+     "maxworkers": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "target": {
+      "required": true,
+      "type": "string"
+     },
+     "vms": {
+      "type": "string"
+     },
+     "with-local-disks": {
+      "type": "boolean"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/netstat": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/network": {
+   "DELETE": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "bridge",
+       "bond",
+       "eth",
+       "alias",
+       "vlan",
+       "fabric",
+       "OVSBridge",
+       "OVSBond",
+       "OVSPort",
+       "OVSIntPort",
+       "vnet",
+       "any_bridge",
+       "any_local_bridge",
+       "include_sdn"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "address": {
+      "type": "string"
+     },
+     "address6": {
+      "type": "string"
+     },
+     "autostart": {
+      "type": "boolean"
+     },
+     "bond-primary": {
+      "type": "string"
+     },
+     "bond_mode": {
+      "enum": [
+       "balance-rr",
+       "active-backup",
+       "balance-xor",
+       "broadcast",
+       "802.3ad",
+       "balance-tlb",
+       "balance-alb",
+       "balance-slb",
+       "lacp-balance-slb",
+       "lacp-balance-tcp"
+      ],
+      "type": "string"
+     },
+     "bond_xmit_hash_policy": {
+      "enum": [
+       "layer2",
+       "layer2+3",
+       "layer3+4"
+      ],
+      "type": "string"
+     },
+     "bridge_ports": {
+      "type": "string"
+     },
+     "bridge_vids": {
+      "type": "string"
+     },
+     "bridge_vlan_aware": {
+      "type": "boolean"
+     },
+     "cidr": {
+      "type": "string"
+     },
+     "cidr6": {
+      "type": "string"
+     },
+     "comments": {
+      "type": "string"
+     },
+     "comments6": {
+      "type": "string"
+     },
+     "gateway": {
+      "type": "string"
+     },
+     "gateway6": {
+      "type": "string"
+     },
+     "iface": {
+      "required": true,
+      "type": "string"
+     },
+     "ip-forward": {
+      "type": "boolean"
+     },
+     "mtu": {
+      "type": "integer"
+     },
+     "netmask": {
+      "type": "string"
+     },
+     "netmask6": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "ovs_bonds": {
+      "type": "string"
+     },
+     "ovs_bridge": {
+      "type": "string"
+     },
+     "ovs_options": {
+      "type": "string"
+     },
+     "ovs_ports": {
+      "type": "string"
+     },
+     "ovs_tag": {
+      "type": "integer"
+     },
+     "slaves": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "bridge",
+       "bond",
+       "eth",
+       "alias",
+       "vlan",
+       "fabric",
+       "OVSBridge",
+       "OVSBond",
+       "OVSPort",
+       "OVSIntPort",
+       "vnet",
+       "unknown"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "vlan-id": {
+      "type": "integer"
+     },
+     "vlan-raw-device": {
+      "type": "string"
+     },
+     "vrf": {
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "PUT": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "regenerate-frr": {
+      "type": "boolean"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/network/{iface}": {
+   "DELETE": {
+    "params": {
+     "iface": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "iface": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "address": {
+      "type": "string"
+     },
+     "address6": {
+      "type": "string"
+     },
+     "autostart": {
+      "type": "boolean"
+     },
+     "bond-primary": {
+      "type": "string"
+     },
+     "bond_mode": {
+      "enum": [
+       "balance-rr",
+       "active-backup",
+       "balance-xor",
+       "broadcast",
+       "802.3ad",
+       "balance-tlb",
+       "balance-alb",
+       "balance-slb",
+       "lacp-balance-slb",
+       "lacp-balance-tcp"
+      ],
+      "type": "string"
+     },
+     "bond_xmit_hash_policy": {
+      "enum": [
+       "layer2",
+       "layer2+3",
+       "layer3+4"
+      ],
+      "type": "string"
+     },
+     "bridge_ports": {
+      "type": "string"
+     },
+     "bridge_vids": {
+      "type": "string"
+     },
+     "bridge_vlan_aware": {
+      "type": "boolean"
+     },
+     "cidr": {
+      "type": "string"
+     },
+     "cidr6": {
+      "type": "string"
+     },
+     "comments": {
+      "type": "string"
+     },
+     "comments6": {
+      "type": "string"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "gateway": {
+      "type": "string"
+     },
+     "gateway6": {
+      "type": "string"
+     },
+     "iface": {
+      "required": true,
+      "type": "string"
+     },
+     "ip-forward": {
+      "type": "boolean"
+     },
+     "mtu": {
+      "type": "integer"
+     },
+     "netmask": {
+      "type": "string"
+     },
+     "netmask6": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "ovs_bonds": {
+      "type": "string"
+     },
+     "ovs_bridge": {
+      "type": "string"
+     },
+     "ovs_options": {
+      "type": "string"
+     },
+     "ovs_ports": {
+      "type": "string"
+     },
+     "ovs_tag": {
+      "type": "integer"
+     },
+     "slaves": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "bridge",
+       "bond",
+       "eth",
+       "alias",
+       "vlan",
+       "fabric",
+       "OVSBridge",
+       "OVSBond",
+       "OVSPort",
+       "OVSIntPort",
+       "vnet",
+       "unknown"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "vlan-id": {
+      "type": "integer"
+     },
+     "vlan-raw-device": {
+      "type": "string"
+     },
+     "vrf": {
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/qemu": {
+   "GET": {
+    "params": {
+     "full": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "acpi": {
+      "type": "boolean"
+     },
+     "affinity": {
+      "type": "string"
+     },
+     "agent": {
+      "type": "string"
+     },
+     "allow-identity-mismatch": {
+      "type": "boolean"
+     },
+     "allow-ksm": {
+      "type": "boolean"
+     },
+     "amd-sev": {
+      "type": "string"
+     },
+     "arch": {
+      "enum": [
+       "x86_64",
+       "aarch64"
+      ],
+      "type": "string"
+     },
+     "archive": {
+      "type": "string"
+     },
+     "args": {
+      "type": "string"
+     },
+     "audio0": {
+      "type": "string"
+     },
+     "autostart": {
+      "type": "boolean"
+     },
+     "balloon": {
+      "type": "integer"
+     },
+     "bios": {
+      "enum": [
+       "seabios",
+       "ovmf"
+      ],
+      "type": "string"
+     },
+     "boot": {
+      "type": "string"
+     },
+     "bootdisk": {
+      "type": "string"
+     },
+     "bwlimit": {
+      "type": "integer"
+     },
+     "cdrom": {
+      "type": "string"
+     },
+     "cicustom": {
+      "type": "string"
+     },
+     "cipassword": {
+      "type": "string"
+     },
+     "citype": {
+      "enum": [
+       "configdrive2",
+       "nocloud",
+       "opennebula"
+      ],
+      "type": "string"
+     },
+     "ciupgrade": {
+      "type": "boolean"
+     },
+     "ciuser": {
+      "type": "string"
+     },
+     "cores": {
+      "type": "integer"
+     },
+     "cpu": {
+      "type": "string"
+     },
+     "cpulimit": {
+      "type": "number"
+     },
+     "cpuunits": {
+      "type": "integer"
+     },
+     "description": {
+      "type": "string"
+     },
+     "efidisk0": {
+      "type": "string"
+     },
+     "force": {
+      "type": "boolean"
+     },
+     "freeze": {
+      "type": "boolean"
+     },
+     "ha-managed": {
+      "type": "boolean"
+     },
+     "hookscript": {
+      "type": "string"
+     },
+     "hostpci[n]": {
+      "type": "string"
+     },
+     "hotplug": {
+      "type": "string"
+     },
+     "hugepages": {
+      "enum": [
+       "any",
+       "2",
+       "1024"
+      ],
+      "type": "string"
+     },
+     "ide[n]": {
+      "type": "string"
+     },
+     "import-working-storage": {
+      "type": "string"
+     },
+     "intel-tdx": {
+      "type": "string"
+     },
+     "ipconfig[n]": {
+      "type": "string"
+     },
+     "ivshmem": {
+      "type": "string"
+     },
+     "keephugepages": {
+      "type": "boolean"
+     },
+     "keyboard": {
+      "enum": [
+       "de",
+       "de-ch",
+       "da",
+       "en-gb",
+       "en-us",
+       "es",
+       "fi",
+       "fr",
+       "fr-be",
+       "fr-ca",
+       "fr-ch",
+       "hu",
+       "is",
+       "it",
+       "ja",
+       "lt",
+       "mk",
+       "nl",
+       "no",
+       "pl",
+       "pt",
+       "pt-br",
+       "sv",
+       "sl",
+       "tr"
+      ],
+      "type": "string"
+     },
+     "kvm": {
+      "type": "boolean"
+     },
+     "live-restore": {
+      "type": "boolean"
+     },
+     "localtime": {
+      "type": "boolean"
+     },
+     "lock": {
+      "enum": [
+       "backup",
+       "clone",
+       "create",
+       "import",
+       "migrate",
+       "rollback",
+       "snapshot",
+       "snapshot-delete",
+       "suspending",
+       "suspended"
+      ],
+      "type": "string"
+     },
+     "machine": {
+      "type": "string"
+     },
+     "memory": {
+      "type": "string"
+     },
+     "migrate_downtime": {
+      "type": "number"
+     },
+     "migrate_speed": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "nameserver": {
+      "type": "string"
+     },
+     "net[n]": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "numa": {
+      "type": "boolean"
+     },
+     "numa[n]": {
+      "type": "string"
+     },
+     "onboot": {
+      "type": "boolean"
+     },
+     "ostype": {
+      "enum": [
+       "other",
+       "wxp",
+       "w2k",
+       "w2k3",
+       "w2k8",
+       "wvista",
+       "win7",
+       "win8",
+       "win10",
+       "win11",
+       "l24",
+       "l26",
+       "solaris"
+      ],
+      "type": "string"
+     },
+     "parallel[n]": {
+      "type": "string"
+     },
+     "pool": {
+      "type": "string"
+     },
+     "protection": {
+      "type": "boolean"
+     },
+     "reboot": {
+      "type": "boolean"
+     },
+     "rng0": {
+      "type": "string"
+     },
+     "sata[n]": {
+      "type": "string"
+     },
+     "scsi[n]": {
+      "type": "string"
+     },
+     "scsihw": {
+      "enum": [
+       "lsi",
+       "lsi53c810",
+       "virtio-scsi-pci",
+       "virtio-scsi-single",
+       "megasas",
+       "pvscsi"
+      ],
+      "type": "string"
+     },
+     "searchdomain": {
+      "type": "string"
+     },
+     "serial[n]": {
+      "type": "string"
+     },
+     "shares": {
+      "type": "integer"
+     },
+     "smbios1": {
+      "type": "string"
+     },
+     "smp": {
+      "type": "integer"
+     },
+     "sockets": {
+      "type": "integer"
+     },
+     "spice_enhancements": {
+      "type": "string"
+     },
+     "sshkeys": {
+      "type": "string"
+     },
+     "start": {
+      "type": "boolean"
+     },
+     "startdate": {
+      "type": "string"
+     },
+     "startup": {
+      "type": "string"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "tablet": {
+      "type": "boolean"
+     },
+     "tags": {
+      "type": "string"
+     },
+     "tdf": {
+      "type": "boolean"
+     },
+     "template": {
+      "type": "boolean"
+     },
+     "tpmstate0": {
+      "type": "string"
+     },
+     "unique": {
+      "type": "boolean"
+     },
+     "unused[n]": {
+      "type": "string"
+     },
+     "usb[n]": {
+      "type": "string"
+     },
+     "vcpus": {
+      "type": "integer"
+     },
+     "vga": {
+      "type": "string"
+     },
+     "virtio[n]": {
+      "type": "string"
+     },
+     "virtiofs[n]": {
+      "type": "string"
+     },
+     "vmgenid": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     },
+     "vmstatestorage": {
+      "type": "string"
+     },
+     "watchdog": {
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}": {
+   "DELETE": {
+    "params": {
+     "destroy-unreferenced-disks": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "purge": {
+      "type": "boolean"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   },
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/agent/exec-status": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pid": {
+      "required": true,
+      "type": "integer"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/agent/get-fsinfo": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/agent/get-osinfo": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/agent/get-time": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/agent/network-get-interfaces": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/agent/ping": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/clone": {
+   "POST": {
+    "params": {
+     "bwlimit": {
+      "type": "integer"
+     },
+     "description": {
+      "type": "string"
+     },
+     "format": {
+      "enum": [
+       "raw",
+       "qcow2",
+       "vmdk"
+      ],
+      "type": "string"
+     },
+     "full": {
+      "type": "boolean"
+     },
+     "name": {
+      "type": "string"
+     },
+     "newid": {
+      "required": true,
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "pool": {
+      "type": "string"
+     },
+     "snapname": {
+      "type": "string"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/config": {
+   "GET": {
+    "params": {
+     "current": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "snapshot": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   },
+   "POST": {
+    "params": {
+     "acpi": {
+      "type": "boolean"
+     },
+     "affinity": {
+      "type": "string"
+     },
+     "agent": {
+      "type": "string"
+     },
+     "allow-ksm": {
+      "type": "boolean"
+     },
+     "amd-sev": {
+      "type": "string"
+     },
+     "arch": {
+      "enum": [
+       "x86_64",
+       "aarch64"
+      ],
+      "type": "string"
+     },
+     "args": {
+      "type": "string"
+     },
+     "audio0": {
+      "type": "string"
+     },
+     "autostart": {
+      "type": "boolean"
+     },
+     "background_delay": {
+      "type": "integer"
+     },
+     "balloon": {
+      "type": "integer"
+     },
+     "bios": {
+      "enum": [
+       "seabios",
+       "ovmf"
+      ],
+      "type": "string"
+     },
+     "boot": {
+      "type": "string"
+     },
+     "bootdisk": {
+      "type": "string"
+     },
+     "cdrom": {
+      "type": "string"
+     },
+     "cicustom": {
+      "type": "string"
+     },
+     "cipassword": {
+      "type": "string"
+     },
+     "citype": {
+      "enum": [
+       "configdrive2",
+       "nocloud",
+       "opennebula"
+      ],
+      "type": "string"
+     },
+     "ciupgrade": {
+      "type": "boolean"
+     },
+     "ciuser": {
+      "type": "string"
+     },
+     "cores": {
+      "type": "integer"
+     },
+     "cpu": {
+      "type": "string"
+     },
+     "cpulimit": {
+      "type": "number"
+     },
+     "cpuunits": {
+      "type": "integer"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "efidisk0": {
+      "type": "string"
+     },
+     "force": {
+      "type": "boolean"
+     },
+     "freeze": {
+      "type": "boolean"
+     },
+     "hookscript": {
+      "type": "string"
+     },
+     "hostpci[n]": {
+      "type": "string"
+     },
+     "hotplug": {
+      "type": "string"
+     },
+     "hugepages": {
+      "enum": [
+       "any",
+       "2",
+       "1024"
+      ],
+      "type": "string"
+     },
+     "ide[n]": {
+      "type": "string"
+     },
+     "import-working-storage": {
+      "type": "string"
+     },
+     "intel-tdx": {
+      "type": "string"
+     },
+     "ipconfig[n]": {
+      "type": "string"
+     },
+     "ivshmem": {
+      "type": "string"
+     },
+     "keephugepages": {
+      "type": "boolean"
+     },
+     "keyboard": {
+      "enum": [
+       "de",
+       "de-ch",
+       "da",
+       "en-gb",
+       "en-us",
+       "es",
+       "fi",
+       "fr",
+       "fr-be",
+       "fr-ca",
+       "fr-ch",
+       "hu",
+       "is",
+       "it",
+       "ja",
+       "lt",
+       "mk",
+       "nl",
+       "no",
+       "pl",
+       "pt",
+       "pt-br",
+       "sv",
+       "sl",
+       "tr"
+      ],
+      "type": "string"
+     },
+     "kvm": {
+      "type": "boolean"
+     },
+     "localtime": {
+      "type": "boolean"
+     },
+     "lock": {
+      "enum": [
+       "backup",
+       "clone",
+       "create",
+       "import",
+       "migrate",
+       "rollback",
+       "snapshot",
+       "snapshot-delete",
+       "suspending",
+       "suspended"
+      ],
+      "type": "string"
+     },
+     "machine": {
+      "type": "string"
+     },
+     "memory": {
+      "type": "string"
+     },
+     "migrate_downtime": {
+      "type": "number"
+     },
+     "migrate_speed": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "nameserver": {
+      "type": "string"
+     },
+     "net[n]": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "numa": {
+      "type": "boolean"
+     },
+     "numa[n]": {
+      "type": "string"
+     },
+     "onboot": {
+      "type": "boolean"
+     },
+     "ostype": {
+      "enum": [
+       "other",
+       "wxp",
+       "w2k",
+       "w2k3",
+       "w2k8",
+       "wvista",
+       "win7",
+       "win8",
+       "win10",
+       "win11",
+       "l24",
+       "l26",
+       "solaris"
+      ],
+      "type": "string"
+     },
+     "parallel[n]": {
+      "type": "string"
+     },
+     "protection": {
+      "type": "boolean"
+     },
+     "reboot": {
+      "type": "boolean"
+     },
+     "revert": {
+      "type": "string"
+     },
+     "rng0": {
+      "type": "string"
+     },
+     "sata[n]": {
+      "type": "string"
+     },
+     "scsi[n]": {
+      "type": "string"
+     },
+     "scsihw": {
+      "enum": [
+       "lsi",
+       "lsi53c810",
+       "virtio-scsi-pci",
+       "virtio-scsi-single",
+       "megasas",
+       "pvscsi"
+      ],
+      "type": "string"
+     },
+     "searchdomain": {
+      "type": "string"
+     },
+     "serial[n]": {
+      "type": "string"
+     },
+     "shares": {
+      "type": "integer"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "smbios1": {
+      "type": "string"
+     },
+     "smp": {
+      "type": "integer"
+     },
+     "sockets": {
+      "type": "integer"
+     },
+     "spice_enhancements": {
+      "type": "string"
+     },
+     "sshkeys": {
+      "type": "string"
+     },
+     "startdate": {
+      "type": "string"
+     },
+     "startup": {
+      "type": "string"
+     },
+     "tablet": {
+      "type": "boolean"
+     },
+     "tags": {
+      "type": "string"
+     },
+     "tdf": {
+      "type": "boolean"
+     },
+     "template": {
+      "type": "boolean"
+     },
+     "tpmstate0": {
+      "type": "string"
+     },
+     "unused[n]": {
+      "type": "string"
+     },
+     "usb[n]": {
+      "type": "string"
+     },
+     "vcpus": {
+      "type": "integer"
+     },
+     "vga": {
+      "type": "string"
+     },
+     "virtio[n]": {
+      "type": "string"
+     },
+     "virtiofs[n]": {
+      "type": "string"
+     },
+     "vmgenid": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     },
+     "vmstatestorage": {
+      "type": "string"
+     },
+     "watchdog": {
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   },
+   "PUT": {
+    "params": {
+     "acpi": {
+      "type": "boolean"
+     },
+     "affinity": {
+      "type": "string"
+     },
+     "agent": {
+      "type": "string"
+     },
+     "allow-ksm": {
+      "type": "boolean"
+     },
+     "amd-sev": {
+      "type": "string"
+     },
+     "arch": {
+      "enum": [
+       "x86_64",
+       "aarch64"
+      ],
+      "type": "string"
+     },
+     "args": {
+      "type": "string"
+     },
+     "audio0": {
+      "type": "string"
+     },
+     "autostart": {
+      "type": "boolean"
+     },
+     "balloon": {
+      "type": "integer"
+     },
+     "bios": {
+      "enum": [
+       "seabios",
+       "ovmf"
+      ],
+      "type": "string"
+     },
+     "boot": {
+      "type": "string"
+     },
+     "bootdisk": {
+      "type": "string"
+     },
+     "cdrom": {
+      "type": "string"
+     },
+     "cicustom": {
+      "type": "string"
+     },
+     "cipassword": {
+      "type": "string"
+     },
+     "citype": {
+      "enum": [
+       "configdrive2",
+       "nocloud",
+       "opennebula"
+      ],
+      "type": "string"
+     },
+     "ciupgrade": {
+      "type": "boolean"
+     },
+     "ciuser": {
+      "type": "string"
+     },
+     "cores": {
+      "type": "integer"
+     },
+     "cpu": {
+      "type": "string"
+     },
+     "cpulimit": {
+      "type": "number"
+     },
+     "cpuunits": {
+      "type": "integer"
+     },
+     "delete": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "efidisk0": {
+      "type": "string"
+     },
+     "force": {
+      "type": "boolean"
+     },
+     "freeze": {
+      "type": "boolean"
+     },
+     "hookscript": {
+      "type": "string"
+     },
+     "hostpci[n]": {
+      "type": "string"
+     },
+     "hotplug": {
+      "type": "string"
+     },
+     "hugepages": {
+      "enum": [
+       "any",
+       "2",
+       "1024"
+      ],
+      "type": "string"
+     },
+     "ide[n]": {
+      "type": "string"
+     },
+     "intel-tdx": {
+      "type": "string"
+     },
+     "ipconfig[n]": {
+      "type": "string"
+     },
+     "ivshmem": {
+      "type": "string"
+     },
+     "keephugepages": {
+      "type": "boolean"
+     },
+     "keyboard": {
+      "enum": [
+       "de",
+       "de-ch",
+       "da",
+       "en-gb",
+       "en-us",
+       "es",
+       "fi",
+       "fr",
+       "fr-be",
+       "fr-ca",
+       "fr-ch",
+       "hu",
+       "is",
+       "it",
+       "ja",
+       "lt",
+       "mk",
+       "nl",
+       "no",
+       "pl",
+       "pt",
+       "pt-br",
+       "sv",
+       "sl",
+       "tr"
+      ],
+      "type": "string"
+     },
+     "kvm": {
+      "type": "boolean"
+     },
+     "localtime": {
+      "type": "boolean"
+     },
+     "lock": {
+      "enum": [
+       "backup",
+       "clone",
+       "create",
+       "import",
+       "migrate",
+       "rollback",
+       "snapshot",
+       "snapshot-delete",
+       "suspending",
+       "suspended"
+      ],
+      "type": "string"
+     },
+     "machine": {
+      "type": "string"
+     },
+     "memory": {
+      "type": "string"
+     },
+     "migrate_downtime": {
+      "type": "number"
+     },
+     "migrate_speed": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "nameserver": {
+      "type": "string"
+     },
+     "net[n]": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "numa": {
+      "type": "boolean"
+     },
+     "numa[n]": {
+      "type": "string"
+     },
+     "onboot": {
+      "type": "boolean"
+     },
+     "ostype": {
+      "enum": [
+       "other",
+       "wxp",
+       "w2k",
+       "w2k3",
+       "w2k8",
+       "wvista",
+       "win7",
+       "win8",
+       "win10",
+       "win11",
+       "l24",
+       "l26",
+       "solaris"
+      ],
+      "type": "string"
+     },
+     "parallel[n]": {
+      "type": "string"
+     },
+     "protection": {
+      "type": "boolean"
+     },
+     "reboot": {
+      "type": "boolean"
+     },
+     "revert": {
+      "type": "string"
+     },
+     "rng0": {
+      "type": "string"
+     },
+     "sata[n]": {
+      "type": "string"
+     },
+     "scsi[n]": {
+      "type": "string"
+     },
+     "scsihw": {
+      "enum": [
+       "lsi",
+       "lsi53c810",
+       "virtio-scsi-pci",
+       "virtio-scsi-single",
+       "megasas",
+       "pvscsi"
+      ],
+      "type": "string"
+     },
+     "searchdomain": {
+      "type": "string"
+     },
+     "serial[n]": {
+      "type": "string"
+     },
+     "shares": {
+      "type": "integer"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "smbios1": {
+      "type": "string"
+     },
+     "smp": {
+      "type": "integer"
+     },
+     "sockets": {
+      "type": "integer"
+     },
+     "spice_enhancements": {
+      "type": "string"
+     },
+     "sshkeys": {
+      "type": "string"
+     },
+     "startdate": {
+      "type": "string"
+     },
+     "startup": {
+      "type": "string"
+     },
+     "tablet": {
+      "type": "boolean"
+     },
+     "tags": {
+      "type": "string"
+     },
+     "tdf": {
+      "type": "boolean"
+     },
+     "template": {
+      "type": "boolean"
+     },
+     "tpmstate0": {
+      "type": "string"
+     },
+     "unused[n]": {
+      "type": "string"
+     },
+     "usb[n]": {
+      "type": "string"
+     },
+     "vcpus": {
+      "type": "integer"
+     },
+     "vga": {
+      "type": "string"
+     },
+     "virtio[n]": {
+      "type": "string"
+     },
+     "virtiofs[n]": {
+      "type": "string"
+     },
+     "vmgenid": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     },
+     "vmstatestorage": {
+      "type": "string"
+     },
+     "watchdog": {
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/migrate": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   },
+   "POST": {
+    "params": {
+     "bwlimit": {
+      "type": "integer"
+     },
+     "force": {
+      "type": "boolean"
+     },
+     "migration_network": {
+      "type": "string"
+     },
+     "migration_type": {
+      "enum": [
+       "secure",
+       "insecure"
+      ],
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "online": {
+      "type": "boolean"
+     },
+     "skip-config-check": {
+      "type": "boolean"
+     },
+     "target": {
+      "required": true,
+      "type": "string"
+     },
+     "targetstorage": {
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     },
+     "with-conntrack-state": {
+      "type": "boolean"
+     },
+     "with-local-disks": {
+      "type": "boolean"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/resize": {
+   "PUT": {
+    "params": {
+     "digest": {
+      "type": "string"
+     },
+     "disk": {
+      "enum": [
+       "ide0",
+       "ide1",
+       "ide2",
+       "ide3",
+       "scsi0",
+       "scsi1",
+       "scsi2",
+       "scsi3",
+       "scsi4",
+       "scsi5",
+       "scsi6",
+       "scsi7",
+       "scsi8",
+       "scsi9",
+       "scsi10",
+       "scsi11",
+       "scsi12",
+       "scsi13",
+       "scsi14",
+       "scsi15",
+       "scsi16",
+       "scsi17",
+       "scsi18",
+       "scsi19",
+       "scsi20",
+       "scsi21",
+       "scsi22",
+       "scsi23",
+       "scsi24",
+       "scsi25",
+       "scsi26",
+       "scsi27",
+       "scsi28",
+       "scsi29",
+       "scsi30",
+       "virtio0",
+       "virtio1",
+       "virtio2",
+       "virtio3",
+       "virtio4",
+       "virtio5",
+       "virtio6",
+       "virtio7",
+       "virtio8",
+       "virtio9",
+       "virtio10",
+       "virtio11",
+       "virtio12",
+       "virtio13",
+       "virtio14",
+       "virtio15",
+       "sata0",
+       "sata1",
+       "sata2",
+       "sata3",
+       "sata4",
+       "sata5",
+       "efidisk0",
+       "tpmstate0"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "size": {
+      "required": true,
+      "type": "string"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/snapshot": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "description": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "snapname": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     },
+     "vmstate": {
+      "type": "boolean"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/snapshot/{snapname}": {
+   "DELETE": {
+    "params": {
+     "force": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "snapname": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   },
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "snapname": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/snapshot/{snapname}/rollback": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "snapname": {
+      "required": true,
+      "type": "string"
+     },
+     "start": {
+      "type": "boolean"
+     },
+     "sync-time-on-resume": {
+      "type": "boolean"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/status/current": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/status/reboot": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "timeout": {
+      "type": "integer"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/status/reset": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/status/resume": {
+   "POST": {
+    "params": {
+     "nocheck": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "sync-time-on-resume": {
+      "type": "boolean"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/status/shutdown": {
+   "POST": {
+    "params": {
+     "forceStop": {
+      "type": "boolean"
+     },
+     "keepActive": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "timeout": {
+      "type": "integer"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/status/start": {
+   "POST": {
+    "params": {
+     "force-cpu": {
+      "type": "string"
+     },
+     "machine": {
+      "type": "string"
+     },
+     "migratedfrom": {
+      "type": "string"
+     },
+     "migration_network": {
+      "type": "string"
+     },
+     "migration_type": {
+      "enum": [
+       "secure",
+       "insecure"
+      ],
+      "type": "string"
+     },
+     "nets-host-mtu": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "stateuri": {
+      "type": "string"
+     },
+     "sync-time-on-resume": {
+      "type": "boolean"
+     },
+     "targetstorage": {
+      "type": "string"
+     },
+     "timeout": {
+      "type": "integer"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     },
+     "with-conntrack-state": {
+      "type": "boolean"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/status/stop": {
+   "POST": {
+    "params": {
+     "keepActive": {
+      "type": "boolean"
+     },
+     "migratedfrom": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "overrule-shutdown": {
+      "type": "boolean"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "timeout": {
+      "type": "integer"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/status/suspend": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "skiplock": {
+      "type": "boolean"
+     },
+     "statestorage": {
+      "type": "string"
+     },
+     "todisk": {
+      "type": "boolean"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/qemu/{vmid}/template": {
+   "POST": {
+    "params": {
+     "disk": {
+      "enum": [
+       "ide0",
+       "ide1",
+       "ide2",
+       "ide3",
+       "scsi0",
+       "scsi1",
+       "scsi2",
+       "scsi3",
+       "scsi4",
+       "scsi5",
+       "scsi6",
+       "scsi7",
+       "scsi8",
+       "scsi9",
+       "scsi10",
+       "scsi11",
+       "scsi12",
+       "scsi13",
+       "scsi14",
+       "scsi15",
+       "scsi16",
+       "scsi17",
+       "scsi18",
+       "scsi19",
+       "scsi20",
+       "scsi21",
+       "scsi22",
+       "scsi23",
+       "scsi24",
+       "scsi25",
+       "scsi26",
+       "scsi27",
+       "scsi28",
+       "scsi29",
+       "scsi30",
+       "virtio0",
+       "virtio1",
+       "virtio2",
+       "virtio3",
+       "virtio4",
+       "virtio5",
+       "virtio6",
+       "virtio7",
+       "virtio8",
+       "virtio9",
+       "virtio10",
+       "virtio11",
+       "virtio12",
+       "virtio13",
+       "virtio14",
+       "virtio15",
+       "sata0",
+       "sata1",
+       "sata2",
+       "sata3",
+       "sata4",
+       "sata5",
+       "efidisk0",
+       "tpmstate0"
+      ],
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/query-oci-repo-tags": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "reference": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/query-url-metadata": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "url": {
+      "required": true,
+      "type": "string"
+     },
+     "verify-certificates": {
+      "type": "boolean"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/replication": {
+   "GET": {
+    "params": {
+     "guest": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/report": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/rrd": {
+   "GET": {
+    "params": {
+     "cf": {
+      "enum": [
+       "AVERAGE",
+       "MAX"
+      ],
+      "type": "string"
+     },
+     "ds": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "timeframe": {
+      "enum": [
+       "hour",
+       "day",
+       "week",
+       "month",
+       "year",
+       "decade"
+      ],
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/rrddata": {
+   "GET": {
+    "params": {
+     "cf": {
+      "enum": [
+       "AVERAGE",
+       "MAX"
+      ],
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "timeframe": {
+      "enum": [
+       "hour",
+       "day",
+       "week",
+       "month",
+       "year",
+       "decade"
+      ],
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/san": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/san/iscsi/status": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/san/luns": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/san/nvmeof/controller": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/san/nvmeof/status": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/scan": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/scan/nvmeof": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "portal": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn/fabrics/{fabric}": {
+   "GET": {
+    "params": {
+     "fabric": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn/fabrics/{fabric}/interfaces": {
+   "GET": {
+    "params": {
+     "fabric": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn/fabrics/{fabric}/neighbors": {
+   "GET": {
+    "params": {
+     "fabric": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn/fabrics/{fabric}/routes": {
+   "GET": {
+    "params": {
+     "fabric": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn/vnets/{vnet}": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vnet": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn/vnets/{vnet}/mac-vrf": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vnet": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn/zones/{zone}": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "zone": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn/zones/{zone}/bridges": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "zone": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn/zones/{zone}/content": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "zone": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/sdn/zones/{zone}/ip-vrf": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "zone": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/services": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/spiceshell": {
+   "POST": {
+    "params": {
+     "cmd": {
+      "enum": [
+       "ceph_install",
+       "login",
+       "upgrade"
+      ],
+      "type": "string"
+     },
+     "cmd-opts": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "proxy": {
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/startall": {
+   "POST": {
+    "params": {
+     "force": {
+      "type": "boolean"
+     },
+     "max-workers": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vms": {
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/status": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "POST": {
+    "params": {
+     "command": {
+      "enum": [
+       "reboot",
+       "shutdown"
+      ],
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/stopall": {
+   "POST": {
+    "params": {
+     "force-stop": {
+      "type": "boolean"
+     },
+     "max-workers": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "timeout": {
+      "type": "integer"
+     },
+     "vms": {
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/storage": {
+   "GET": {
+    "params": {
+     "content": {
+      "type": "string"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "format": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/storage/{storage}/content": {
+   "GET": {
+    "params": {
+     "content": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "storage": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "type": "integer"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "filename": {
+      "required": true,
+      "type": "string"
+     },
+     "format": {
+      "enum": [
+       "raw",
+       "qcow2",
+       "subvol",
+       "vmdk"
+      ],
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "size": {
+      "required": true,
+      "type": "string"
+     },
+     "storage": {
+      "required": true,
+      "type": "string"
+     },
+     "vmid": {
+      "required": true,
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/storage/{storage}/content/{volume}": {
+   "DELETE": {
+    "params": {
+     "delay": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "volume": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   },
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "volume": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "target": {
+      "required": true,
+      "type": "string"
+     },
+     "target_node": {
+      "type": "string"
+     },
+     "volume": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   },
+   "PUT": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "protected": {
+      "type": "boolean"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "volume": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/subscription": {
+   "DELETE": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "POST": {
+    "params": {
+     "force": {
+      "type": "boolean"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "PUT": {
+    "params": {
+     "key": {
+      "required": true,
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/suspendall": {
+   "POST": {
+    "params": {
+     "max-workers": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "vms": {
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/syslog": {
+   "GET": {
+    "params": {
+     "limit": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "since": {
+      "type": "string"
+     },
+     "start": {
+      "type": "integer"
+     },
+     "until": {
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/tasks": {
+   "GET": {
+    "params": {
+     "errors": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "since": {
+      "type": "integer"
+     },
+     "source": {
+      "enum": [
+       "archive",
+       "active",
+       "all"
+      ],
+      "type": "string"
+     },
+     "start": {
+      "type": "integer"
+     },
+     "statusfilter": {
+      "type": "string"
+     },
+     "typefilter": {
+      "type": "string"
+     },
+     "until": {
+      "type": "integer"
+     },
+     "userfilter": {
+      "type": "string"
+     },
+     "vmid": {
+      "type": "integer"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/tasks/{upid}/log": {
+   "GET": {
+    "params": {
+     "download": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "start": {
+      "type": "integer"
+     },
+     "upid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   }
+  },
+  "/nodes/{node}/tasks/{upid}/status": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "upid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/termproxy": {
+   "POST": {
+    "params": {
+     "cmd": {
+      "enum": [
+       "ceph_install",
+       "login",
+       "upgrade"
+      ],
+      "type": "string"
+     },
+     "cmd-opts": {
+      "type": "string"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/time": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "timezone": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/version": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/vncshell": {
+   "POST": {
+    "params": {
+     "cmd": {
+      "enum": [
+       "ceph_install",
+       "login",
+       "upgrade"
+      ],
+      "type": "string"
+     },
+     "cmd-opts": {
+      "type": "string"
+     },
+     "height": {
+      "type": "integer"
+     },
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "websocket": {
+      "type": "boolean"
+     },
+     "width": {
+      "type": "integer"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/nodes/{node}/vncwebsocket": {
+   "GET": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     },
+     "port": {
+      "required": true,
+      "type": "integer"
+     },
+     "vncticket": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   }
+  },
+  "/nodes/{node}/vzdump": {
+   "POST": {
+    "params": {
+     "all": {
+      "type": "boolean"
+     },
+     "bwlimit": {
+      "type": "integer"
+     },
+     "compress": {
+      "enum": [
+       "0",
+       "1",
+       "gzip",
+       "lzo",
+       "zstd"
+      ],
+      "type": "string"
+     },
+     "dumpdir": {
+      "type": "string"
+     },
+     "exclude": {
+      "type": "string"
+     },
+     "exclude-path": {
+      "type": "array"
+     },
+     "fleecing": {
+      "type": "string"
+     },
+     "ionice": {
+      "type": "integer"
+     },
+     "job-id": {
+      "type": "string"
+     },
+     "lockwait": {
+      "type": "integer"
+     },
+     "mailnotification": {
+      "enum": [
+       "always",
+       "failure"
+      ],
+      "type": "string"
+     },
+     "mailto": {
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "snapshot",
+       "suspend",
+       "stop"
+      ],
+      "type": "string"
+     },
+     "node": {
+      "type": "string"
+     },
+     "notes-template": {
+      "type": "string"
+     },
+     "notification-mode": {
+      "enum": [
+       "auto",
+       "legacy-sendmail",
+       "notification-system",
+       "none"
+      ],
+      "type": "string"
+     },
+     "pbs-change-detection-mode": {
+      "enum": [
+       "legacy",
+       "data",
+       "metadata"
+      ],
+      "type": "string"
+     },
+     "performance": {
+      "type": "string"
+     },
+     "pigz": {
+      "type": "integer"
+     },
+     "pool": {
+      "type": "string"
+     },
+     "protected": {
+      "type": "boolean"
+     },
+     "prune-backups": {
+      "type": "string"
+     },
+     "quiet": {
+      "type": "boolean"
+     },
+     "remove": {
+      "type": "boolean"
+     },
+     "script": {
+      "type": "string"
+     },
+     "stdexcludes": {
+      "type": "boolean"
+     },
+     "stdout": {
+      "type": "boolean"
+     },
+     "stop": {
+      "type": "boolean"
+     },
+     "stopwait": {
+      "type": "integer"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "tmpdir": {
+      "type": "string"
+     },
+     "vmid": {
+      "type": "string"
+     },
+     "zstd": {
+      "type": "integer"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/nodes/{node}/wakeonlan": {
+   "POST": {
+    "params": {
+     "node": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "string"
+   }
+  },
+  "/pools": {
+   "DELETE": {
+    "params": {
+     "poolid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "poolid": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "qemu",
+       "lxc",
+       "storage",
+       "network"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "comment": {
+      "type": "string"
+     },
+     "poolid": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "PUT": {
+    "params": {
+     "allow-move": {
+      "type": "boolean"
+     },
+     "comment": {
+      "type": "string"
+     },
+     "delete": {
+      "type": "boolean"
+     },
+     "network": {
+      "type": "string"
+     },
+     "poolid": {
+      "required": true,
+      "type": "string"
+     },
+     "storage": {
+      "type": "string"
+     },
+     "vms": {
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   }
+  },
+  "/storage": {
+   "GET": {
+    "params": {
+     "type": {
+      "enum": [
+       "btrfs",
+       "cephfs",
+       "cifs",
+       "dir",
+       "esxi",
+       "iscsi",
+       "iscsidirect",
+       "lvm",
+       "lvmthin",
+       "nfs",
+       "nvmeof",
+       "pbs",
+       "rbd",
+       "zfs",
+       "zfspool"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "array"
+   },
+   "POST": {
+    "params": {
+     "storage": {
+      "required": true,
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "btrfs",
+       "cephfs",
+       "cifs",
+       "dir",
+       "esxi",
+       "iscsi",
+       "iscsidirect",
+       "lvm",
+       "lvmthin",
+       "nfs",
+       "nvmeof",
+       "pbs",
+       "rbd",
+       "zfs",
+       "zfspool"
+      ],
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object",
+    "type_property": "type",
+    "variants": {
+     "btrfs": {
+      "content": {
+       "type": "string"
+      },
+      "create-base-path": {
+       "type": "boolean"
+      },
+      "create-subdirs": {
+       "type": "boolean"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "format": {
+       "enum": [
+        "raw",
+        "qcow2",
+        "subvol",
+        "vmdk"
+       ],
+       "type": "string"
+      },
+      "is_mountpoint": {
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "mkdir": {
+       "type": "boolean"
+      },
+      "nocow": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "path": {
+       "type": "string"
+      },
+      "preallocation": {
+       "enum": [
+        "off",
+        "metadata",
+        "falloc",
+        "full"
+       ],
+       "type": "string"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "shared": {
+       "type": "boolean"
+      }
+     },
+     "cephfs": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "content-dirs": {
+       "type": "string"
+      },
+      "create-base-path": {
+       "type": "boolean"
+      },
+      "create-subdirs": {
+       "type": "boolean"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "format": {
+       "enum": [
+        "raw",
+        "qcow2",
+        "subvol",
+        "vmdk"
+       ],
+       "type": "string"
+      },
+      "fs-name": {
+       "type": "string"
+      },
+      "fuse": {
+       "type": "boolean"
+      },
+      "keyring": {
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "mkdir": {
+       "type": "boolean"
+      },
+      "monhost": {
+       "type": "string"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "options": {
+       "type": "string"
+      },
+      "path": {
+       "type": "string"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "subdir": {
+       "type": "string"
+      },
+      "username": {
+       "type": "string"
+      }
+     },
+     "cifs": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "content-dirs": {
+       "type": "string"
+      },
+      "create-base-path": {
+       "type": "boolean"
+      },
+      "create-subdirs": {
+       "type": "boolean"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "domain": {
+       "type": "string"
+      },
+      "format": {
+       "enum": [
+        "raw",
+        "qcow2",
+        "subvol",
+        "vmdk"
+       ],
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "mkdir": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "options": {
+       "type": "string"
+      },
+      "password": {
+       "type": "string"
+      },
+      "path": {
+       "type": "string"
+      },
+      "preallocation": {
+       "enum": [
+        "off",
+        "metadata",
+        "falloc",
+        "full"
+       ],
+       "type": "string"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "server": {
+       "type": "string"
+      },
+      "share": {
+       "type": "string"
+      },
+      "smbversion": {
+       "enum": [
+        "default",
+        "2.0",
+        "2.1",
+        "3",
+        "3.0",
+        "3.11"
+       ],
+       "type": "string"
+      },
+      "snapshot-as-volume-chain": {
+       "type": "boolean"
+      },
+      "subdir": {
+       "type": "string"
+      },
+      "username": {
+       "type": "string"
+      }
+     },
+     "dir": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "content-dirs": {
+       "type": "string"
+      },
+      "create-base-path": {
+       "type": "boolean"
+      },
+      "create-subdirs": {
+       "type": "boolean"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "format": {
+       "enum": [
+        "raw",
+        "qcow2",
+        "subvol",
+        "vmdk"
+       ],
+       "type": "string"
+      },
+      "is_mountpoint": {
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "mkdir": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "path": {
+       "type": "string"
+      },
+      "preallocation": {
+       "enum": [
+        "off",
+        "metadata",
+        "falloc",
+        "full"
+       ],
+       "type": "string"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "shared": {
+       "type": "boolean"
+      },
+      "snapshot-as-volume-chain": {
+       "type": "boolean"
+      }
+     },
+     "esxi": {
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "password": {
+       "type": "string"
+      },
+      "port": {
+       "type": "integer"
+      },
+      "server": {
+       "type": "string"
+      },
+      "shared": {
+       "type": "boolean"
+      },
+      "skip-cert-verification": {
+       "type": "boolean"
+      },
+      "username": {
+       "type": "string"
+      }
+     },
+     "iscsi": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "managed-multipath": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "portal": {
+       "type": "string"
+      },
+      "target": {
+       "type": "string"
+      }
+     },
+     "iscsidirect": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "portal": {
+       "type": "string"
+      },
+      "target": {
+       "type": "string"
+      }
+     },
+     "lvm": {
+      "base": {
+       "type": "string"
+      },
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "on-volume-remove": {
+       "type": "string"
+      },
+      "saferemove": {
+       "type": "boolean"
+      },
+      "saferemove-stepsize": {
+       "enum": [
+        "1",
+        "2",
+        "4",
+        "8",
+        "16",
+        "32"
+       ],
+       "type": "integer"
+      },
+      "saferemove_throughput": {
+       "type": "string"
+      },
+      "shared": {
+       "type": "boolean"
+      },
+      "snapshot-as-volume-chain": {
+       "type": "boolean"
+      },
+      "tagged_only": {
+       "type": "boolean"
+      },
+      "vgname": {
+       "type": "string"
+      }
+     },
+     "lvmthin": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "thinpool": {
+       "type": "string"
+      },
+      "vgname": {
+       "type": "string"
+      }
+     },
+     "nfs": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "content-dirs": {
+       "type": "string"
+      },
+      "create-base-path": {
+       "type": "boolean"
+      },
+      "create-subdirs": {
+       "type": "boolean"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "export": {
+       "type": "string"
+      },
+      "format": {
+       "enum": [
+        "raw",
+        "qcow2",
+        "subvol",
+        "vmdk"
+       ],
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "mkdir": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "options": {
+       "type": "string"
+      },
+      "path": {
+       "type": "string"
+      },
+      "preallocation": {
+       "enum": [
+        "off",
+        "metadata",
+        "falloc",
+        "full"
+       ],
+       "type": "string"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "server": {
+       "type": "string"
+      },
+      "snapshot-as-volume-chain": {
+       "type": "boolean"
+      }
+     },
+     "nvmeof": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "fast-io-fail-tmo": {
+       "type": "integer"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "portals": {
+       "required": true,
+       "type": "string"
+      },
+      "subsysnqn": {
+       "required": true,
+       "type": "string"
+      }
+     },
+     "pbs": {
+      "content": {
+       "type": "string"
+      },
+      "datastore": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "encryption-key": {
+       "type": "string"
+      },
+      "fingerprint": {
+       "type": "string"
+      },
+      "master-pubkey": {
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "namespace": {
+       "type": "string"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "password": {
+       "type": "string"
+      },
+      "port": {
+       "type": "integer"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "server": {
+       "type": "string"
+      },
+      "username": {
+       "type": "string"
+      }
+     },
+     "rbd": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "data-pool": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "keyring": {
+       "type": "string"
+      },
+      "krbd": {
+       "type": "boolean"
+      },
+      "monhost": {
+       "type": "string"
+      },
+      "namespace": {
+       "type": "string"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "pool": {
+       "type": "string"
+      },
+      "username": {
+       "type": "string"
+      }
+     },
+     "zfs": {
+      "blocksize": {
+       "type": "string"
+      },
+      "bwlimit": {
+       "type": "string"
+      },
+      "comstar_hg": {
+       "type": "string"
+      },
+      "comstar_tg": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "iscsiprovider": {
+       "type": "string"
+      },
+      "lio_tpg": {
+       "type": "string"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "nowritecache": {
+       "type": "boolean"
+      },
+      "pool": {
+       "type": "string"
+      },
+      "portal": {
+       "type": "string"
+      },
+      "sparse": {
+       "type": "boolean"
+      },
+      "target": {
+       "type": "string"
+      },
+      "zfs-base-path": {
+       "type": "string"
+      }
+     },
+     "zfspool": {
+      "blocksize": {
+       "type": "string"
+      },
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "mountpoint": {
+       "type": "string"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "pool": {
+       "type": "string"
+      },
+      "sparse": {
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  },
+  "/storage/{storage}": {
+   "DELETE": {
+    "params": {
+     "digest": {
+      "type": "string"
+     },
+     "storage": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "null"
+   },
+   "GET": {
+    "params": {
+     "storage": {
+      "required": true,
+      "type": "string"
+     }
+    },
+    "returns": "object"
+   },
+   "PUT": {
+    "params": {
+     "delete": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "storage": {
+      "required": true,
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "btrfs",
+       "cephfs",
+       "cifs",
+       "dir",
+       "esxi",
+       "iscsi",
+       "iscsidirect",
+       "lvm",
+       "lvmthin",
+       "nfs",
+       "nvmeof",
+       "pbs",
+       "rbd",
+       "zfs",
+       "zfspool"
+      ],
+      "type": "string"
+     }
+    },
+    "returns": "object",
+    "type_property": "type",
+    "variants": {
+     "btrfs": {
+      "content": {
+       "type": "string"
+      },
+      "create-base-path": {
+       "type": "boolean"
+      },
+      "create-subdirs": {
+       "type": "boolean"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "format": {
+       "enum": [
+        "raw",
+        "qcow2",
+        "subvol",
+        "vmdk"
+       ],
+       "type": "string"
+      },
+      "is_mountpoint": {
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "mkdir": {
+       "type": "boolean"
+      },
+      "nocow": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "preallocation": {
+       "enum": [
+        "off",
+        "metadata",
+        "falloc",
+        "full"
+       ],
+       "type": "string"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "shared": {
+       "type": "boolean"
+      }
+     },
+     "cephfs": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "content-dirs": {
+       "type": "string"
+      },
+      "create-base-path": {
+       "type": "boolean"
+      },
+      "create-subdirs": {
+       "type": "boolean"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "format": {
+       "enum": [
+        "raw",
+        "qcow2",
+        "subvol",
+        "vmdk"
+       ],
+       "type": "string"
+      },
+      "fs-name": {
+       "type": "string"
+      },
+      "fuse": {
+       "type": "boolean"
+      },
+      "keyring": {
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "mkdir": {
+       "type": "boolean"
+      },
+      "monhost": {
+       "type": "string"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "options": {
+       "type": "string"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "subdir": {
+       "type": "string"
+      },
+      "username": {
+       "type": "string"
+      }
+     },
+     "cifs": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "content-dirs": {
+       "type": "string"
+      },
+      "create-base-path": {
+       "type": "boolean"
+      },
+      "create-subdirs": {
+       "type": "boolean"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "domain": {
+       "type": "string"
+      },
+      "format": {
+       "enum": [
+        "raw",
+        "qcow2",
+        "subvol",
+        "vmdk"
+       ],
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "mkdir": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "options": {
+       "type": "string"
+      },
+      "password": {
+       "type": "string"
+      },
+      "preallocation": {
+       "enum": [
+        "off",
+        "metadata",
+        "falloc",
+        "full"
+       ],
+       "type": "string"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "smbversion": {
+       "enum": [
+        "default",
+        "2.0",
+        "2.1",
+        "3",
+        "3.0",
+        "3.11"
+       ],
+       "type": "string"
+      },
+      "subdir": {
+       "type": "string"
+      },
+      "username": {
+       "type": "string"
+      }
+     },
+     "dir": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "content-dirs": {
+       "type": "string"
+      },
+      "create-base-path": {
+       "type": "boolean"
+      },
+      "create-subdirs": {
+       "type": "boolean"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "format": {
+       "enum": [
+        "raw",
+        "qcow2",
+        "subvol",
+        "vmdk"
+       ],
+       "type": "string"
+      },
+      "is_mountpoint": {
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "mkdir": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "preallocation": {
+       "enum": [
+        "off",
+        "metadata",
+        "falloc",
+        "full"
+       ],
+       "type": "string"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "shared": {
+       "type": "boolean"
+      }
+     },
+     "esxi": {
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "password": {
+       "type": "string"
+      },
+      "port": {
+       "type": "integer"
+      },
+      "shared": {
+       "type": "boolean"
+      },
+      "skip-cert-verification": {
+       "type": "boolean"
+      },
+      "username": {
+       "type": "string"
+      }
+     },
+     "iscsi": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "managed-multipath": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      }
+     },
+     "iscsidirect": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      }
+     },
+     "lvm": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "on-volume-remove": {
+       "type": "string"
+      },
+      "saferemove": {
+       "type": "boolean"
+      },
+      "saferemove-stepsize": {
+       "enum": [
+        "1",
+        "2",
+        "4",
+        "8",
+        "16",
+        "32"
+       ],
+       "type": "integer"
+      },
+      "saferemove_throughput": {
+       "type": "string"
+      },
+      "shared": {
+       "type": "boolean"
+      },
+      "snapshot-as-volume-chain": {
+       "type": "boolean"
+      },
+      "tagged_only": {
+       "type": "boolean"
+      }
+     },
+     "lvmthin": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      }
+     },
+     "nfs": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "content-dirs": {
+       "type": "string"
+      },
+      "create-base-path": {
+       "type": "boolean"
+      },
+      "create-subdirs": {
+       "type": "boolean"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "format": {
+       "enum": [
+        "raw",
+        "qcow2",
+        "subvol",
+        "vmdk"
+       ],
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "mkdir": {
+       "type": "boolean"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "options": {
+       "type": "string"
+      },
+      "preallocation": {
+       "enum": [
+        "off",
+        "metadata",
+        "falloc",
+        "full"
+       ],
+       "type": "string"
+      },
+      "prune-backups": {
+       "type": "string"
+      }
+     },
+     "nvmeof": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "fast-io-fail-tmo": {
+       "type": "integer"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "portals": {
+       "type": "string"
+      }
+     },
+     "pbs": {
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "encryption-key": {
+       "type": "string"
+      },
+      "fingerprint": {
+       "type": "string"
+      },
+      "master-pubkey": {
+       "type": "string"
+      },
+      "max-protected-backups": {
+       "type": "integer"
+      },
+      "namespace": {
+       "type": "string"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "password": {
+       "type": "string"
+      },
+      "port": {
+       "type": "integer"
+      },
+      "prune-backups": {
+       "type": "string"
+      },
+      "username": {
+       "type": "string"
+      }
+     },
+     "rbd": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "data-pool": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "keyring": {
+       "type": "string"
+      },
+      "krbd": {
+       "type": "boolean"
+      },
+      "monhost": {
+       "type": "string"
+      },
+      "namespace": {
+       "type": "string"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "pool": {
+       "type": "string"
+      },
+      "username": {
+       "type": "string"
+      }
+     },
+     "zfs": {
+      "bwlimit": {
+       "type": "string"
+      },
+      "comstar_hg": {
+       "type": "string"
+      },
+      "comstar_tg": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "lio_tpg": {
+       "type": "string"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "nowritecache": {
+       "type": "boolean"
+      },
+      "sparse": {
+       "type": "boolean"
+      },
+      "zfs-base-path": {
+       "type": "string"
+      }
+     },
+     "zfspool": {
+      "blocksize": {
+       "type": "string"
+      },
+      "bwlimit": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "disable": {
+       "type": "boolean"
+      },
+      "mountpoint": {
+       "type": "string"
+      },
+      "nodes": {
+       "type": "string"
+      },
+      "sparse": {
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  }
+ },
+ "generator": "scripts/pve_api_subset.py",
+ "note": "Subset of the official Proxmox VE API schema for the endpoints pvecli calls. Generated: descriptions and formats dropped; required = not optional; variants come from oneOf/allOf; returns = type of data in the response; overrides are documented in the generator. Do not edit.",
+ "overrides": [
+  "PUT /storage/{storage} type"
+ ],
+ "pve_version": "9.3.1",
+ "source": "https://pve.proxmox.com/pve-docs/api-viewer/apidoc.js",
+ "source_last_modified": "Wed, 25 Nov 2026 11:29:50 GMT"
+}

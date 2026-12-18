@@ -13,6 +13,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -119,6 +120,9 @@ var optionsSetCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Change cluster-wide options (%s)?", prompt.Keys(form))); err != nil {
+			return err
+		}
 		if _, err := client.SetClusterOptions(form); err != nil {
 			return err
 		}
@@ -150,6 +154,7 @@ var nextIDCmd = &cobra.Command{
 }
 
 func init() {
+	prompt.AddYesFlag(optionsSetCmd)
 	optionsCmd.AddCommand(optionsSetCmd)
 	optionsSetCmd.Flags().String("consent-text", "", "Login consent text; it is base64-encoded before it is stored")
 	optionsSetCmd.Flags().String("delete", "", "Comma-separated datacenter options to delete")

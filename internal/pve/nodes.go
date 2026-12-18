@@ -15,8 +15,13 @@
 package pve
 
 import (
+	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/url"
+	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -40,15 +45,11 @@ func (c *Client) GetNodes() ([]Node, error) {
 		for _, item := range clusterStatus {
 			if itemMap, ok := item.(map[string]interface{}); ok {
 				if itemMap["type"] == "node" {
-					nodeName := ""
-					nodeIP := ""
-					if itemMap["name"] != nil {
-						nodeName = itemMap["name"].(string)
-					}
-					if itemMap["ip"] != nil {
-						nodeIP = itemMap["ip"].(string)
-					}
-					if nodeName != "" && nodeIP != "" {
+					nodeName, _ := itemMap["name"].(string)
+					nodeIP, _ := itemMap["ip"].(string)
+					// The address is used as an SSH target; ignore anything
+					// that is not a literal IP address.
+					if nodeName != "" && net.ParseIP(nodeIP) != nil {
 						nodeIPMap[nodeName] = nodeIP
 					}
 				}
@@ -61,6 +62,10 @@ func (c *Client) GetNodes() ([]Node, error) {
 			}
 		}
 	}
+
+	// /nodes has no defined order; sort so the implicit "first online node"
+	// is the same on every call.
+	sort.Slice(out.Data, func(i, j int) bool { return out.Data[i].Node < out.Data[j].Node })
 
 	return out.Data, nil
 }
@@ -134,10 +139,105 @@ func (c *Client) GetTaskLog(node, upid string, lines int) ([]string, error) {
 	return logLines, nil
 }
 
-// WaitForTask waits for a Proxmox task to complete
+// taskErrorDetail returns the last ERROR line of a task log when it says more
+// than the exit status, e.g. "lxc live migration is currently not implemented"
+// for the status "migration aborted". It is best effort.
+func (c *Client) taskErrorDetail(node, upid, exitStatus string) string {
+	lines := c.taskLogTailLines(node, upid)
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimSpace(lines[i])
+		index := strings.Index(line, "ERROR:")
+		if index < 0 || strings.HasPrefix(line, "TASK ERROR:") {
+			continue
+		}
+		detail := strings.TrimSpace(line[index+len("ERROR:"):])
+		if detail != "" && detail != exitStatus {
+			return detail
+		}
+	}
+	return ""
+}
+
+// taskLogTailLines returns the last taskLogTail lines of a task log, or
+// nothing when the log cannot be read (best effort).
+func (c *Client) taskLogTailLines(node, upid string) []string {
+	var out struct {
+		Total int `json:"total"`
+		Data  []struct {
+			T string `json:"t"`
+		} `json:"data"`
+	}
+	base := fmt.Sprintf("/nodes/%s/tasks/%s/log", node, upid)
+	// The log is paged from the first line; errors and warnings are near the end.
+	if err := c.doRequest("GET", base+"?limit=1", &out); err != nil {
+		return nil
+	}
+	start := out.Total - taskLogTail
+	if start < 0 {
+		start = 0
+	}
+	out.Data = nil
+	if err := c.doRequest("GET", fmt.Sprintf("%s?start=%d&limit=%d", base, start, taskLogTail), &out); err != nil {
+		return nil
+	}
+	lines := make([]string, 0, len(out.Data))
+	for _, entry := range out.Data {
+		lines = append(lines, entry.T)
+	}
+	return lines
+}
+
+// IsTaskWarnings reports an exit status such as "WARNINGS: 1": Proxmox VE
+// finished the task and logged warnings, so the task succeeded.
+func IsTaskWarnings(exitStatus string) bool {
+	return strings.HasPrefix(exitStatus, "WARNINGS:")
+}
+
+// TaskWarnings returns the "WARN:" lines near the end of a task log.
+func (c *Client) TaskWarnings(node, upid string) []string {
+	var warnings []string
+	for _, line := range c.taskLogTailLines(node, upid) {
+		line = strings.TrimSpace(line)
+		if strings.Contains(line, "WARN:") && !strings.HasPrefix(line, "TASK WARNINGS") {
+			warnings = append(warnings, line)
+		}
+	}
+	return warnings
+}
+
+// WarningWriter receives warnings of tasks that succeeded with "WARNINGS: n".
+var WarningWriter io.Writer = os.Stderr
+
+// ReportTaskWarnings writes the exit status and the warning lines of a task
+// that finished with warnings to WarningWriter.
+func (c *Client) ReportTaskWarnings(node, upid, exitStatus string) []string {
+	warnings := c.TaskWarnings(node, upid)
+	_, _ = fmt.Fprintf(WarningWriter, "Warning: task %s finished with %s\n", upid, exitStatus)
+	for _, line := range warnings {
+		_, _ = fmt.Fprintf(WarningWriter, "  %s\n", line)
+	}
+	return warnings
+}
+
+// taskLogTail is how many trailing task log lines taskErrorDetail reads.
+const taskLogTail = 50
+
+// taskPollInterval is the delay between task status polls. Tests shorten it.
+var taskPollInterval = time.Second
+
+// maxTaskStatusErrors is how many consecutive failed status reads WaitForTask
+// tolerates. Only the read-only status request is repeated; the operation that
+// started the task is never sent again.
+const maxTaskStatusErrors = 3
+
+// WaitForTask waits for a Proxmox task to complete.
+// The timeout is wall-clock time. A failed status read does not mean the task
+// failed, so a few consecutive read errors are tolerated before giving up.
 func (c *Client) WaitForTask(node, taskID string, timeoutSeconds int) error {
 	endpoint := fmt.Sprintf("/nodes/%s/tasks/%s/status", node, taskID)
-	for i := 0; i < timeoutSeconds; i++ {
+	deadline := time.Now().Add(time.Duration(timeoutSeconds) * time.Second)
+	readErrors := 0
+	for {
 		var out struct {
 			Data struct {
 				Status     string `json:"status"`
@@ -145,18 +245,36 @@ func (c *Client) WaitForTask(node, taskID string, timeoutSeconds int) error {
 			} `json:"data"`
 		}
 		err := c.doRequest("GET", endpoint, &out)
-		if err != nil {
-			return err
-		}
-		if out.Data.Status == "stopped" {
+		switch {
+		case err != nil:
+			readErrors++
+			if readErrors >= maxTaskStatusErrors {
+				return fmt.Errorf("cannot read status of task %s (it may still be running): %w", taskID, err)
+			}
+		case out.Data.Status == "stopped":
 			if out.Data.ExitStatus == "OK" {
 				return nil
 			}
+			if IsTaskWarnings(out.Data.ExitStatus) {
+				// The task did its work; show what Proxmox VE warned about.
+				c.ReportTaskWarnings(node, taskID, out.Data.ExitStatus)
+				return nil
+			}
+			if strings.Contains(out.Data.ExitStatus, "can't lock file") {
+				return fmt.Errorf("task failed with status: %s (another task still holds the guest lock; wait until it finishes and try again)", out.Data.ExitStatus)
+			}
+			if detail := c.taskErrorDetail(node, taskID, out.Data.ExitStatus); detail != "" {
+				return fmt.Errorf("task failed with status: %s (%s)", out.Data.ExitStatus, detail)
+			}
 			return fmt.Errorf("task failed with status: %s", out.Data.ExitStatus)
+		default:
+			readErrors = 0
 		}
-		time.Sleep(1 * time.Second)
+		if !time.Now().Before(deadline) {
+			return fmt.Errorf("task is still running after %d seconds; follow it with: pvecli task wait %s", timeoutSeconds, taskID)
+		}
+		time.Sleep(taskPollInterval)
 	}
-	return fmt.Errorf("task timeout after %d seconds", timeoutSeconds)
 }
 
 // ListStorageContent returns volumes of one content class. An empty class returns every volume.
@@ -227,25 +345,71 @@ func volumeContent(volume map[string]interface{}) string {
 	return content
 }
 
+// WaitIfTask waits for a task when an API call returned a UPID (as many write
+// calls do) and returns that UPID. Other results are returned as "".
+func (c *Client) WaitIfTask(node string, data interface{}, wait bool, timeoutSeconds int) (string, error) {
+	upid, _ := data.(string)
+	if !strings.HasPrefix(upid, "UPID:") {
+		return "", nil
+	}
+	if !wait {
+		return upid, nil
+	}
+	return upid, c.WaitForTask(node, upid, timeoutSeconds)
+}
+
+// ErrNotFound reports that a guest does not exist in the cluster.
+var ErrNotFound = errors.New("not found")
+
+// notFoundError keeps the original message and matches ErrNotFound.
+type notFoundError struct{ msg string }
+
+func (e *notFoundError) Error() string        { return e.msg }
+func (e *notFoundError) Is(target error) bool { return target == ErrNotFound }
+
+func notFound(format string, args ...interface{}) error {
+	return &notFoundError{msg: fmt.Sprintf(format, args...)}
+}
+
+// listGuestIDs returns the guest IDs of one kind (qemu or lxc) on a node.
+// Unlike GetVMs it does not read each guest's configuration.
+func (c *Client) listGuestIDs(node, kind string) ([]int, error) {
+	var out struct {
+		Data []Instance `json:"data"`
+	}
+	if err := c.doRequest("GET", "/nodes/"+seg(node)+"/"+kind, &out); err != nil {
+		return nil, err
+	}
+	ids := make([]int, 0, len(out.Data))
+	for _, guest := range out.Data {
+		ids = append(ids, guest.VMID)
+	}
+	return ids, nil
+}
+
 // FindVMIDOnNode searches for a VMID on a specific node
+// If a guest list cannot be read and the guest is not found in the other
+// list, the list error is returned: the guest may exist there.
 func (c *Client) FindVMIDOnNode(node, vmid string) (instanceType string, err error) {
-	vms, err := c.GetVMs(node)
-	if err == nil {
-		for _, vm := range vms {
-			if strconv.Itoa(vm.VMID) == vmid {
-				return "qemu", nil
+	var firstErr error
+	for _, kind := range []string{"qemu", "lxc"} {
+		ids, listErr := c.listGuestIDs(node, kind)
+		if listErr != nil {
+			if firstErr == nil {
+				firstErr = fmt.Errorf("list %s guests on node %s: %w", kind, node, listErr)
+			}
+			continue
+		}
+		for _, id := range ids {
+			if strconv.Itoa(id) == vmid {
+				return kind, nil
 			}
 		}
 	}
-	cts, err := c.GetLXC(node)
-	if err == nil {
-		for _, ct := range cts {
-			if strconv.Itoa(ct.VMID) == vmid {
-				return "lxc", nil
-			}
-		}
+	if firstErr != nil {
+		return "", firstErr
 	}
-	return "", fmt.Errorf("Instance %s not found on node %s", vmid, node)
+	return "", notFound("Instance %s not found on node %s", vmid, node)
 }
 
 // FindNodeByVMID finds which node a VMID is on
@@ -254,13 +418,22 @@ func (c *Client) FindNodeByVMID(vmid string) (node string, instanceType string, 
 	if err != nil {
 		return "", "", err
 	}
+	// A node whose guests cannot be listed (offline, permission, timeout) may
+	// hold the guest, so "not found" is only reported when every node answered.
+	var firstErr error
 	for _, n := range nodes {
 		instanceType, err := c.FindVMIDOnNode(n.Node, vmid)
 		if err == nil {
 			return n.Node, instanceType, nil
 		}
+		if !errors.Is(err, ErrNotFound) && firstErr == nil {
+			firstErr = err
+		}
 	}
-	return "", "", fmt.Errorf("Instance %s not found", vmid)
+	if firstErr != nil {
+		return "", "", fmt.Errorf("cannot tell whether instance %s exists: %w", vmid, firstErr)
+	}
+	return "", "", notFound("Instance %s not found", vmid)
 }
 
 // GetInstanceStatus returns detailed status information for a VM or CT
@@ -348,7 +521,7 @@ func (c *Client) DeleteSnapshot(node, vmid, instanceType, snapname string) (stri
 	var out struct {
 		Data string `json:"data"`
 	}
-	endpoint := fmt.Sprintf("/nodes/%s/%s/%s/snapshot/%s", node, apiType, vmid, snapname)
+	endpoint := fmt.Sprintf("/nodes/%s/%s/%s/snapshot/%s", node, apiType, vmid, seg(snapname))
 	err = c.doRequest("DELETE", endpoint, &out)
 	return out.Data, err
 }
@@ -391,21 +564,15 @@ func (c *Client) CreateSnapshot(node, vmid, instanceType, snapname, description 
 }
 
 // RebootInstance reboots a VM or container
-func (c *Client) RebootInstance(node, vmid, instanceType string) error {
-	var out struct {
-		Data string `json:"data"`
-	}
-	return c.doRequestWithData("POST", fmt.Sprintf("/nodes/%s/%s/%s/status/reboot", node, instanceType, vmid), nil, &out)
+func (c *Client) RebootInstance(node, vmid, instanceType string) (string, error) {
+	return c.VMAction(node, instanceType, vmid, "reboot")
 }
 
 // ShutdownInstance shuts down a VM or container gracefully
-func (c *Client) ShutdownInstance(node, vmid, instanceType string, force bool) error {
+func (c *Client) ShutdownInstance(node, vmid, instanceType string, force bool) (string, error) {
 	data := map[string]string{}
 	if force {
 		data["forceStop"] = "1"
 	}
-	var out struct {
-		Data string `json:"data"`
-	}
-	return c.doRequestWithData("POST", fmt.Sprintf("/nodes/%s/%s/%s/status/shutdown", node, instanceType, vmid), data, &out)
+	return c.VMActionForm(node, instanceType, vmid, "shutdown", data)
 }

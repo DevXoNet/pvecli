@@ -15,6 +15,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 )
 
@@ -41,11 +42,18 @@ var templateCmd = &cobra.Command{
 		if kind != "lxc" {
 			return fmt.Errorf("%s is not a container", args[0])
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Convert container %s into a template? This cannot be undone", args[0])); err != nil {
+			return err
+		}
 		data, err := client.ConvertContainerTemplate(node, args[0])
 		if err != nil {
 			return err
 		}
-		return output.Print(map[string]interface{}{"vmid": args[0], "node": node, "task": data})
+		upid, err := client.WaitIfTask(node, data, true, 300)
+		if err != nil {
+			return err
+		}
+		return output.PrintSuccess(fmt.Sprintf("Container %s converted to template", args[0]), map[string]interface{}{"vmid": args[0], "node": node, "task_id": upid})
 	},
 }
 
@@ -55,7 +63,7 @@ var resizeCmd = &cobra.Command{
 	Args:  cobra.ExactArgs(1), SilenceUsage: true, SilenceErrors: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if lxcDisk == "" || lxcSize == "" {
-			return fmt.Errorf("--disk and --size are required")
+			return fmt.Errorf("--size is required (for example --size +5G)")
 		}
 		client, err := lxcClient()
 		if err != nil {
@@ -67,6 +75,9 @@ var resizeCmd = &cobra.Command{
 		}
 		if kind != "lxc" {
 			return fmt.Errorf("%s is not a container", args[0])
+		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Resize %s of container %s on %s to %s (a volume cannot be shrunk again)?", lxcDisk, args[0], node, lxcSize)); err != nil {
+			return err
 		}
 		taskID, err := client.ResizeVolume(node, "lxc", args[0], lxcDisk, lxcSize)
 		if err != nil {
@@ -95,8 +106,13 @@ func lxcClient() (*pve.Client, error) {
 }
 
 func init() {
+	prompt.AddYesFlag(resizeCmd)
 	resizeCmd.Flags().StringVar(&lxcDisk, "disk", "rootfs", "Mount point to resize")
 	resizeCmd.Flags().StringVar(&lxcSize, "size", "", "New size, for example +5G")
 	resizeCmd.Flags().IntVar(&lxcTimeout, "timeout", 300, "Seconds to wait for the resize task")
 	lxcCmd.AddCommand(templateCmd, resizeCmd)
+}
+
+func init() {
+	prompt.AddYesFlag(templateCmd)
 }

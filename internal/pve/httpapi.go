@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
+	"strings"
 )
 
 // Get calls a Proxmox API GET endpoint and returns the decoded "data" field.
@@ -75,6 +77,31 @@ func (c *Client) ResolveNode(preferred string) (string, error) {
 		return nodes[0].Node, nil
 	}
 	return "", fmt.Errorf("no Proxmox nodes found")
+}
+
+// RequireNode returns the requested node. Without one it returns the only
+// node of a single-node cluster; in a larger cluster it fails, because a
+// command that changes a node must not pick one implicitly.
+func (c *Client) RequireNode(preferred string) (string, error) {
+	if preferred != "" {
+		return preferred, nil
+	}
+	nodes, err := c.GetNodes()
+	if err != nil {
+		return "", err
+	}
+	switch len(nodes) {
+	case 0:
+		return "", fmt.Errorf("no Proxmox nodes found")
+	case 1:
+		return nodes[0].Node, nil
+	}
+	names := make([]string, 0, len(nodes))
+	for _, node := range nodes {
+		names = append(names, node.Node)
+	}
+	sort.Strings(names)
+	return "", fmt.Errorf("--node is required in a cluster with %d nodes (%s)", len(nodes), strings.Join(names, ", "))
 }
 
 // BoolForm encodes a Proxmox boolean form value.

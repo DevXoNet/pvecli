@@ -23,5 +23,6 @@ var (
 )
 
 func main() {
+	cmd.SetVersion(version, build)
 	cmd.Execute()
 }

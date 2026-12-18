@@ -14,6 +14,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -63,6 +64,9 @@ var storageAddCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Add %s storage %s (every node it applies to will use it)?", kind, args[0])); err != nil {
+			return err
+		}
 		data, err := pve.NewClient(cfg).CreateStorage(form)
 		if err != nil {
 			return err
@@ -85,6 +89,9 @@ var storageSetCmd = &cobra.Command{
 		}
 		cfg, err := config.LoadConfig()
 		if err != nil {
+			return err
+		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Change storage %s (%s)? Guests using it may be affected.", args[0], prompt.Keys(form, "type"))); err != nil {
 			return err
 		}
 		data, err := pve.NewClient(cfg).UpdateStorage(args[0], form)
@@ -201,6 +208,8 @@ func storageFlags(cmd *cobra.Command) {
 }
 
 func init() {
+	prompt.AddYesFlag(storageSetCmd)
+	prompt.AddYesFlag(storageAddCmd)
 	storageFlags(storageAddCmd)
 	storageFlags(storageSetCmd)
 	storageCmd.AddCommand(storageListCmd, storageAddCmd, storageSetCmd)

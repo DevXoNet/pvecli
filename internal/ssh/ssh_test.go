@@ -106,6 +106,9 @@ func TestGetDefaultSSHKeyPath_PreferenceOrder(t *testing.T) {
 }
 
 func TestNewClient_NoAuthMethods(t *testing.T) {
+	// Never use the real ~/.ssh or the developer's ssh-agent: with agent keys
+	// this would dial localhost and record its key in the real known_hosts.
+	isolatedHome(t)
 	// Try to create client with non-existent key
 	_, err := NewClient("localhost", "testuser", "/nonexistent/key", 22)
 
@@ -119,6 +122,9 @@ func TestNewClient_NoAuthMethods(t *testing.T) {
 }
 
 func TestNewClient_InvalidKeyPath(t *testing.T) {
+	// Never use the real ~/.ssh or the developer's ssh-agent: with agent keys
+	// this would dial localhost and record its key in the real known_hosts.
+	isolatedHome(t)
 	// Create a temporary invalid key file
 	tempDir := t.TempDir()
 	invalidKey := filepath.Join(tempDir, "invalid_key")

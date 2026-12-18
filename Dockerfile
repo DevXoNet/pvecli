@@ -1,6 +1,7 @@
 # Multi-stage build for pvecli
 # Stage 1: Build the application
-FROM golang:1.26.12-alpine AS builder
+# Base images are pinned by digest; update tag and digest together.
+FROM golang:1.26.12-alpine@sha256:d34389256c71ba781b9caf896befc399bc5327885fe91de8d3edf449a6c04b2c AS builder
 
 # Install build dependencies
 RUN apk add --no-cache git make
@@ -21,7 +22,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o pvecli main.go
 
 # Stage 2: Create minimal runtime image
-FROM alpine:latest
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # Install ca-certificates for HTTPS
 RUN apk --no-cache add ca-certificates
@@ -37,7 +38,8 @@ WORKDIR /app
 COPY --from=builder /build/pvecli /app/pvecli
 
 # Create config directory
-RUN mkdir -p /home/pvecli/.pvecli && \
+RUN mkdir -p /home/pvecli/.devxo && \
+    chmod 700 /home/pvecli/.devxo && \
     chown -R pvecli:pvecli /home/pvecli
 
 # Switch to non-root user

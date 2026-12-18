@@ -19,6 +19,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -50,8 +51,15 @@ var suspendCmd = &cobra.Command{
 			return fmt.Errorf("only VMs can be suspended")
 		}
 
-		// Suspend
-		err = client.SuspendVM(node, vmid)
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Suspend (pause) VM %s on %s?", vmid, node)); err != nil {
+			return err
+		}
+		upid, err := client.SuspendVM(node, vmid)
+		if err == nil {
+			noWait, _ := cmd.Flags().GetBool("no-wait")
+			timeout, _ := cmd.Flags().GetInt("timeout")
+			err = client.FinishPowerAction(node, vmid, upid, !noWait, timeout)
+		}
 		if err != nil {
 			return fmt.Errorf("failed to suspend: %w", err)
 		}
@@ -95,7 +103,12 @@ var resumeCmd = &cobra.Command{
 			enabled, _ := cmd.Flags().GetBool("sync-time-on-resume")
 			form = map[string]string{"sync-time-on-resume": pve.BoolForm(enabled)}
 		}
-		err = client.ResumeVMForm(node, vmid, form)
+		upid, err := client.ResumeVMForm(node, vmid, form)
+		if err == nil {
+			noWait, _ := cmd.Flags().GetBool("no-wait")
+			timeout, _ := cmd.Flags().GetInt("timeout")
+			err = client.FinishPowerAction(node, vmid, upid, !noWait, timeout)
+		}
 		if err != nil {
 			return fmt.Errorf("failed to resume: %w", err)
 		}
@@ -109,5 +122,10 @@ var resumeCmd = &cobra.Command{
 }
 
 func init() {
+	prompt.AddYesFlag(suspendCmd)
+	for _, c := range []*cobra.Command{suspendCmd, resumeCmd} {
+		c.Flags().Bool("no-wait", false, "Return as soon as the task is queued, without checking its result")
+		c.Flags().Int("timeout", 120, "Seconds to wait for the task to finish")
+	}
 	resumeCmd.Flags().Bool("sync-time-on-resume", false, "Override the guest-agent clock sync for this resume")
 }
