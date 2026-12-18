@@ -19,6 +19,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -66,6 +67,9 @@ var diskResizeCmd = &cobra.Command{
 			return fmt.Errorf("disk resize only supported for VMs, not containers")
 		}
 
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Resize disk %s of VM %s on %s to %s (a disk cannot be shrunk again)?", diskName, vmid, node, diskSize)); err != nil {
+			return err
+		}
 		taskID, err := client.ResizeVolume(node, "qemu", vmid, diskName, diskSize)
 		if err != nil {
 			return fmt.Errorf("failed to resize disk: %w", err)
@@ -91,6 +95,7 @@ var diskResizeCmd = &cobra.Command{
 }
 
 func init() {
+	prompt.AddYesFlag(diskResizeCmd)
 	// Register subcommands
 	diskCmd.AddCommand(diskResizeCmd)
 

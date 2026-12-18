@@ -16,9 +16,11 @@ package agent
 
 import (
 	"fmt"
+	"strings"
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -169,8 +171,9 @@ Linux (RHEL/CentOS/AlmaLinux):
   Edit /etc/sysconfig/qemu-ga
   Add 'guest-exec' and 'guest-exec-status' to FILTER_RPC_ARGS (--allow-rpcs)
   Restart: systemctl restart qemu-guest-agent`,
-	Args:         cobra.MinimumNArgs(2),
-	SilenceUsage: true,
+	Args:          cobra.MinimumNArgs(2),
+	SilenceUsage:  true,
+	SilenceErrors: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfg, err := config.LoadConfig()
 		if err != nil {
@@ -191,13 +194,30 @@ Linux (RHEL/CentOS/AlmaLinux):
 			return fmt.Errorf("guest agent only works with VMs, not containers")
 		}
 
-		// Execute command
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Run %q as the guest agent user (usually root) in VM %s on %s?", strings.Join(command, " "), vmid, node)); err != nil {
+			return err
+		}
 		result, err := client.AgentExec(node, vmid, command)
 		if err != nil {
 			return err
 		}
 
-		return output.Print(result)
+		if err := output.Print(result); err != nil {
+			return err
+		}
+		// Like ssh, pass the guest command's exit status on to the caller.
+		if result.Signal != 0 && result.ExitCode == 0 {
+			// Killed by a signal: report it the way a shell does.
+			result.ExitCode = 128 + result.Signal
+		}
+		if result.ExitCode != 0 {
+			code := result.ExitCode
+			if code < 0 || code > 255 {
+				code = 1
+			}
+			return &output.ExitError{Code: code}
+		}
+		return nil
 	},
 }
 
@@ -267,6 +287,7 @@ var agentTimeCmd = &cobra.Command{
 
 // Init registers all agent commands
 func Init(root *cobra.Command) {
+	prompt.AddYesFlag(agentExecCmd)
 	// Register subcommands to agentCmd
 	agentCmd.AddCommand(agentPingCmd)
 	agentCmd.AddCommand(agentNetworkCmd)

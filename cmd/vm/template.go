@@ -19,6 +19,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -33,6 +34,9 @@ var templateCmd = &cobra.Command{
 	SilenceErrors: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		vmid := args[0]
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Convert VM %s into a template? This cannot be undone", vmid)); err != nil {
+			return err
+		}
 
 		cfg, err := config.LoadConfig()
 		if err != nil {
@@ -62,4 +66,9 @@ var templateCmd = &cobra.Command{
 			"action": "template",
 		})
 	},
+}
+
+// Destructive commands ask for confirmation; --yes skips the question.
+func init() {
+	prompt.AddYesFlag(templateCmd)
 }

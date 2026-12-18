@@ -16,6 +16,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -52,9 +53,12 @@ var envFlag string
 var outputFlag string
 
 var rootCmd = &cobra.Command{
-	Use:   "pvecli",
-	Short: "Proxmox CLI tool",
-	Long:  "pvecli - Simple CLI tool for managing Proxmox Cluster\n\nDeveloped by DevXo part of vByte Ltd",
+	// Execute prints every error once; cobra must not print it as well.
+	SilenceErrors: true,
+	SilenceUsage:  true,
+	Use:           "pvecli",
+	Short:         "Proxmox CLI tool",
+	Long:          "pvecli - Simple CLI tool for managing Proxmox Cluster\n\nDeveloped by DevXo part of vByte Ltd",
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		config.SetDebug(debugFlag)
 		if envFlag != "" {
@@ -88,14 +92,39 @@ func init() {
 	replication.Init(rootCmd)
 	pool.Init(rootCmd)
 	guest.Init(rootCmd)
+	rejectStrayArgs(rootCmd)
 
 	// Config command is registered in config.go init() function
 }
 
-func Execute() {
-	// Set debug mode before executing command
-	config.SetDebug(debugFlag)
+// SetVersion sets the text printed by --version.
+func SetVersion(version, build string) {
+	rootCmd.Version = fmt.Sprintf("%s (build %s)", version, build)
+	rootCmd.SetVersionTemplate("pvecli {{.Version}}\n")
+}
 
+// rejectStrayArgs makes commands whose usage names no arguments refuse them.
+// Without this, "pvecli node journal node1" silently ignored "node1" and read
+// the first online node instead.
+func rejectStrayArgs(cmd *cobra.Command) {
+	for _, sub := range cmd.Commands() {
+		rejectStrayArgs(sub)
+	}
+	if cmd.Args == nil && cmd.Runnable() && !strings.Contains(cmd.Use, " ") {
+		cmd.Args = func(c *cobra.Command, args []string) error {
+			if len(args) > 0 && c.HasAvailableSubCommands() {
+				return fmt.Errorf("unknown command %q for %q; see '%s --help'", args[0], c.CommandPath(), c.CommandPath())
+			}
+			if len(args) > 0 {
+				return fmt.Errorf("%q takes no arguments, got %q (options are given as flags, e.g. --node <name>)", c.CommandPath(), args[0])
+			}
+			return nil
+		}
+	}
+}
+
+// Execute runs the root command.
+func Execute() {
 	// Hide fish completion command
 	for _, cmd := range rootCmd.Commands() {
 		if cmd.Name() == "completion" {
@@ -110,80 +139,64 @@ func Execute() {
 	}
 
 	if err := rootCmd.Execute(); err != nil {
-		// Check if it's a friendly error (informational message)
-		if friendlyErr, ok := err.(*pve.FriendlyError); ok {
-			// Load config to get output format
-			_, cfgErr := config.LoadConfig()
-			outputFormat := config.OutputFormatText
-			if cfgErr == nil {
-				outputFormat = config.GetOutputFormat()
-			}
-
-			// Parse the message to extract structured data
-			msg := friendlyErr.Msg
-
-			switch outputFormat {
-			case config.OutputFormatJSON:
-				// Parse message to extract vmid and action
-				output := map[string]interface{}{
-					"message": msg,
-				}
-
-				// Try to extract vmid and status from message
-				if strings.Contains(msg, "instance") {
-					parts := strings.Fields(msg)
-					if len(parts) >= 2 {
-						output["vmid"] = parts[1]
-					}
-					if strings.Contains(msg, "started") {
-						output["action"] = "start"
-						output["status"] = "success"
-					} else if strings.Contains(msg, "stopped") {
-						output["action"] = "stop"
-						output["status"] = "success"
-					} else if strings.Contains(msg, "already running") {
-						output["status"] = "already_running"
-					} else if strings.Contains(msg, "not running") {
-						output["status"] = "not_running"
-					}
-				}
-
-				b, _ := json.MarshalIndent(output, "", "  ")
-				fmt.Println(string(b))
-
-			case config.OutputFormatYAML:
-				output := map[string]interface{}{
-					"message": msg,
-				}
-
-				if strings.Contains(msg, "instance") {
-					parts := strings.Fields(msg)
-					if len(parts) >= 2 {
-						output["vmid"] = parts[1]
-					}
-					if strings.Contains(msg, "started") {
-						output["action"] = "start"
-						output["status"] = "success"
-					} else if strings.Contains(msg, "stopped") {
-						output["action"] = "stop"
-						output["status"] = "success"
-					} else if strings.Contains(msg, "already running") {
-						output["status"] = "already_running"
-					} else if strings.Contains(msg, "not running") {
-						output["status"] = "not_running"
-					}
-				}
-
-				b, _ := yaml.Marshal(output)
-				fmt.Print(string(b))
-
-			case config.OutputFormatText:
-				fmt.Println(msg)
-			}
+		var exitErr *output.ExitError
+		if errors.As(err, &exitErr) {
+			os.Exit(exitErr.Code)
+		}
+		var friendlyErr *pve.FriendlyError
+		if errors.As(err, &friendlyErr) {
+			printFriendly(friendlyErr.Msg)
 		} else {
 			// Regular error - use output module
 			output.PrintError(err)
 		}
 		os.Exit(1)
 	}
+}
+
+// printFriendly prints an informational message, such as "instance 100 is
+// already running", without the "Error:" prefix.
+func printFriendly(msg string) {
+	// Load config to get output format
+	_, cfgErr := config.LoadConfig()
+	outputFormat := config.OutputFormatText
+	if cfgErr == nil {
+		outputFormat = config.GetOutputFormat()
+	}
+
+	switch outputFormat {
+	case config.OutputFormatJSON:
+		b, _ := json.MarshalIndent(friendlyFields(msg), "", "  ")
+		fmt.Println(string(b))
+	case config.OutputFormatYAML:
+		b, _ := yaml.Marshal(friendlyFields(msg))
+		fmt.Print(string(b))
+	default:
+		fmt.Fprintln(os.Stderr, msg)
+	}
+}
+
+// friendlyFields extracts vmid, action and status from a friendly message.
+func friendlyFields(msg string) map[string]interface{} {
+	fields := map[string]interface{}{
+		"message": msg,
+	}
+	if strings.Contains(msg, "instance") {
+		parts := strings.Fields(msg)
+		if len(parts) >= 2 {
+			fields["vmid"] = parts[1]
+		}
+		if strings.Contains(msg, "started") {
+			fields["action"] = "start"
+			fields["status"] = "success"
+		} else if strings.Contains(msg, "stopped") {
+			fields["action"] = "stop"
+			fields["status"] = "success"
+		} else if strings.Contains(msg, "already running") {
+			fields["status"] = "already_running"
+		} else if strings.Contains(msg, "not running") {
+			fields["status"] = "not_running"
+		}
+	}
+	return fields
 }

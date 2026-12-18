@@ -11,6 +11,7 @@ package ceph
 import (
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 
 	"github.com/olekukonko/tablewriter"
@@ -75,6 +76,26 @@ func printHealthText(node string, status map[string]interface{}) error {
 		fmt.Sprintf("%d", len(mutes)),
 	})
 	table.Render()
+
+	// List each failing check with its severity and summary, so the user
+	// sees why the cluster is not HEALTH_OK.
+	if len(checks) > 0 {
+		names := make([]string, 0, len(checks))
+		for name := range checks {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		detail := tablewriter.NewWriter(os.Stdout)
+		detail.SetHeader([]string{"CHECK", "SEVERITY", "SUMMARY"})
+		detail.SetAutoWrapText(false)
+		for _, name := range names {
+			check, _ := checks[name].(map[string]interface{})
+			summary, _ := check["summary"].(map[string]interface{})
+			detail.Append([]string{name, stringValue(check["severity"]), stringValue(summary["message"])})
+		}
+		fmt.Println()
+		detail.Render()
+	}
 	return nil
 }
 

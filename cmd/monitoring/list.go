@@ -17,11 +17,13 @@ package monitoring
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"sort"
 	"strconv"
 
 	"pvecli/config"
+	"pvecli/internal/output"
 	"pvecli/internal/pve"
 
 	"github.com/olekukonko/tablewriter"
@@ -67,8 +69,19 @@ var listCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if nodeFlag != "" {
+			found := false
+			for _, n := range nodes {
+				found = found || n.Node == nodeFlag
+			}
+			if !found {
+				return fmt.Errorf("node %q not found in the cluster", nodeFlag)
+			}
+		}
 
 		var entries []vmEntry
+		// Nodes whose guests could not be read; the list is then incomplete.
+		var failedNodes []string
 
 		table := tablewriter.NewWriter(os.Stdout)
 		table.SetHeader([]string{"NODE", "VMID", "TYPE", "NAME", "STATUS", "CPU", "MEM(MB)", "DISK(GB)", "CLOUDINIT", "AGENT"})
@@ -80,7 +93,7 @@ var listCmd = &cobra.Command{
 
 			instances, err := client.GetAllInstances(n.Node)
 			if err != nil {
-				fmt.Fprintf(os.Stderr, "warn: fetch %s failed: %v\n", n.Node, err)
+				failedNodes = append(failedNodes, fmt.Sprintf("%s (%s): %v", n.Node, nodeState(n.Status), err))
 				continue
 			}
 			for _, inst := range instances {
@@ -230,8 +243,30 @@ var listCmd = &cobra.Command{
 			}
 		}
 
-		return nil
+		return incompleteError(os.Stderr, failedNodes)
 	},
+}
+
+// incompleteError reports nodes that could not be read after the result was
+// printed: the list is shown, but the command exits 1 so scripts notice that
+// guests may be missing from it.
+func incompleteError(w io.Writer, failedNodes []string) error {
+	if len(failedNodes) == 0 {
+		return nil
+	}
+	for _, node := range failedNodes {
+		_, _ = fmt.Fprintf(w, "Warning: guests of node %s are missing from the list\n", node)
+	}
+	_, _ = fmt.Fprintf(w, "Warning: the list is incomplete: %d node(s) could not be read\n", len(failedNodes))
+	return &output.ExitError{Code: 1}
+}
+
+// nodeState names a node's cluster status for warnings.
+func nodeState(status string) string {
+	if status == "" {
+		return "status unknown"
+	}
+	return status
 }
 
 func init() {

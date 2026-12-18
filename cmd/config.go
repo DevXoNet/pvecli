@@ -23,6 +23,7 @@ import (
 	"pvecli/config"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 var configCmd = &cobra.Command{
@@ -86,7 +87,7 @@ func runConfigList(cmd *cobra.Command, args []string) error {
 		fmt.Println()
 	}
 
-	fmt.Printf("Default environment: %s\n", cfg.DefaultEnv)
+	fmt.Printf("Default environment: %s\n", defaultEnvLabel(cfg))
 	fmt.Printf("Output format: %s\n", cfg.OutputFormat)
 
 	return nil
@@ -102,7 +103,7 @@ func runConfigGet(cmd *cobra.Command, args []string) error {
 	if len(args) == 0 {
 		fmt.Println("=== Configuration Settings ===")
 		fmt.Printf("Output format: %s\n", cfg.OutputFormat)
-		fmt.Printf("Default environment: %s\n", cfg.DefaultEnv)
+		fmt.Printf("Default environment: %s\n", defaultEnvLabel(cfg))
 		fmt.Printf("Debug: %v\n", cfg.Debug)
 		return nil
 	}
@@ -182,9 +183,9 @@ func runConfig(cmd *cobra.Command, args []string) error {
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		// Create new config if it doesn't exist
+		// OutputFormat stays empty so the wizard asks for it (default text).
 		cfg = &config.Config{
 			Environments: make(map[string]*config.ClusterConfig),
-			OutputFormat: config.OutputFormatJSON,
 			Debug:        false,
 		}
 	}
@@ -231,18 +232,28 @@ func runConfig(cmd *cobra.Command, args []string) error {
 	cluster.TokenID = strings.TrimSpace(cluster.TokenID)
 
 	fmt.Print("Token Secret: ")
-	cluster.TokenSecret, _ = reader.ReadString('\n')
-	cluster.TokenSecret = strings.TrimSpace(cluster.TokenSecret)
+	secret, err := readSecret(reader)
+	if err != nil {
+		return fmt.Errorf("read token secret: %w", err)
+	}
+	cluster.TokenSecret = secret
 
-	fmt.Print("Skip SSL verification (yes/no, default: yes): ")
+	// TLS: the certificate is verified by default. Proxmox VE uses its own CA,
+	// so a copy of /etc/pve/pve-root-ca.pem can be given instead of turning
+	// verification off.
+	fmt.Print("CA certificate file (optional, e.g. a copy of /etc/pve/pve-root-ca.pem): ")
+	caCert, _ := reader.ReadString('\n')
+	cluster.CACert = strings.TrimSpace(caCert)
+	if cluster.CACert != "" {
+		if _, err := os.Stat(config.ExpandHome(cluster.CACert)); err != nil {
+			return fmt.Errorf("CA certificate file: %w", err)
+		}
+	}
+
+	fmt.Print("Skip TLS certificate verification? Only for trusted networks (yes/no, default: no): ")
 	insecure, _ := reader.ReadString('\n')
 	insecure = strings.ToLower(strings.TrimSpace(insecure))
-	// Default to yes (skip verification)
-	if insecure == "" || insecure == "yes" || insecure == "y" {
-		cluster.InsecureSkipVerify = true
-	} else {
-		cluster.InsecureSkipVerify = false
-	}
+	cluster.InsecureSkipVerify = insecure == "yes" || insecure == "y"
 
 	// SSH settings (optional)
 	fmt.Println("\n--- SSH Settings (optional, for cluster update command) ---")
@@ -323,4 +334,32 @@ func runConfig(cmd *cobra.Command, args []string) error {
 	}
 
 	return nil
+}
+
+// readSecret reads a secret without echoing it when stdin is a terminal.
+// Piped input (for example in scripts) is read as a normal line.
+func readSecret(reader *bufio.Reader) (string, error) {
+	fd := int(os.Stdin.Fd())
+	if term.IsTerminal(fd) {
+		value, err := term.ReadPassword(fd)
+		fmt.Println()
+		if err != nil {
+			return "", err
+		}
+		return strings.TrimSpace(string(value)), nil
+	}
+	value, err := reader.ReadString('\n')
+	if err != nil && value == "" {
+		return "", err
+	}
+	return strings.TrimSpace(value), nil
+}
+
+// defaultEnvLabel shows default_env, or says that it is not set (then every
+// command needs --env when several environments are configured).
+func defaultEnvLabel(cfg *config.Config) string {
+	if cfg.DefaultEnv == "" {
+		return "(not set; use --env or 'pvecli config set default_env <name>')"
+	}
+	return cfg.DefaultEnv
 }

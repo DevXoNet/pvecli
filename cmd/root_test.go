@@ -40,6 +40,7 @@ func TestOutputFlag(t *testing.T) {
 	flag := rootCmd.PersistentFlags().Lookup("output")
 	if flag == nil {
 		t.Fatal("Output flag not found")
+		return
 	}
 	if flag.Shorthand != "o" {
 		t.Errorf("Expected output flag shorthand 'o', got %q", flag.Shorthand)
@@ -51,9 +52,18 @@ func TestDebugFlag(t *testing.T) {
 	flag := rootCmd.PersistentFlags().Lookup("debug")
 	if flag == nil {
 		t.Fatal("Debug flag not found")
+		return
 	}
 
 	if flag.Shorthand != "d" {
 		t.Errorf("Expected debug flag shorthand 'd', got '%s'", flag.Shorthand)
+	}
+}
+
+// P6: --version reports the version set at build time.
+func TestSetVersion(t *testing.T) {
+	SetVersion("1.2.3", "abc123")
+	if rootCmd.Version != "1.2.3 (build abc123)" || rootCmd.Flags().Lookup("version") == nil && rootCmd.Version == "" {
+		t.Fatalf("Version = %q", rootCmd.Version)
 	}
 }

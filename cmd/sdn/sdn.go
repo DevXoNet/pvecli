@@ -9,10 +9,13 @@
 package sdn
 
 import (
+	"errors"
 	"fmt"
+	"os"
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -174,6 +177,9 @@ var applyCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := prompt.ConfirmCmd(cmd, "Apply the pending SDN configuration on all nodes?"); err != nil {
+			return err
+		}
 		data, err := client.ApplySDN()
 		if err != nil {
 			return err
@@ -230,10 +236,19 @@ func fabricCall(fabric string, fetch func(*pve.Client, string, string) (interfac
 		return err
 	}
 	data, err := fetch(client, node, fabric)
-	if err != nil {
+	var partial *pve.PartialError
+	if err != nil && !errors.As(err, &partial) {
 		return err
 	}
-	return output.Print(map[string]interface{}{"node": node, "fabric": fabric, "status": data})
+	if printErr := output.Print(map[string]interface{}{"node": node, "fabric": fabric, "status": data}); printErr != nil {
+		return printErr
+	}
+	if partial != nil {
+		// Show what could be read, but do not report success.
+		_, _ = fmt.Fprintf(os.Stderr, "Warning: fabric %s status is incomplete: %v\n", fabric, partial)
+		return &output.ExitError{Code: 1}
+	}
+	return nil
 }
 
 func zoneFlags(cmd *cobra.Command) {
@@ -260,4 +275,9 @@ func Init(root *cobra.Command) {
 	fabricsCmd.AddCommand(fabricsListCmd, fabricsCreateCmd, fabricsStatusCmd, fabricsNeighborsCmd, fabricsInterfacesCmd)
 	sdnCmd.AddCommand(zonesCmd, fabricsCmd, applyCmd)
 	root.AddCommand(sdnCmd)
+}
+
+// Destructive commands ask for confirmation; --yes skips the question.
+func init() {
+	prompt.AddYesFlag(applyCmd)
 }

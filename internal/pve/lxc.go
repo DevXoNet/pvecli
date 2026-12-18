@@ -15,7 +15,9 @@
 package pve
 
 import (
+	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -82,29 +84,15 @@ func (c *Client) GetContainerIPFromConfig(node, vmid string) (string, error) {
 	return "", fmt.Errorf("no IP address found in config")
 }
 
-// FindVM finds which node a VM is on and returns node name and VM type
+// FindVM finds which node a VM is on and returns node name and VM type.
+// A missing guest returns an error that wraps ErrNotFound.
 func (c *Client) FindVM(vmid int) (string, string, error) {
-	nodes, err := c.GetNodes()
+	node, kind, err := c.FindNodeByVMID(strconv.Itoa(vmid))
 	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return "", "", notFound("VM %d not found", vmid)
+		}
 		return "", "", err
 	}
-	for _, node := range nodes {
-		vms, err := c.GetVMs(node.Node)
-		if err == nil {
-			for _, vm := range vms {
-				if vm.VMID == vmid {
-					return node.Node, "qemu", nil
-				}
-			}
-		}
-		containers, err := c.GetContainers(node.Node)
-		if err == nil {
-			for _, ct := range containers {
-				if ct.VMID == vmid {
-					return node.Node, "lxc", nil
-				}
-			}
-		}
-	}
-	return "", "", fmt.Errorf("VM %d not found", vmid)
+	return node, kind, nil
 }

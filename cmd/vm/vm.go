@@ -29,6 +29,7 @@ func Init(root *cobra.Command) {
 	vmCmd.AddCommand(diskCmd)
 	vmCmd.AddCommand(cloneCmd)
 	vmCmd.AddCommand(migrateCmd)
+	vmCmd.AddCommand(destroyCmd)
 
 	root.AddCommand(vmCmd)
 }

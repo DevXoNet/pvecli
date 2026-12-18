@@ -13,6 +13,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -197,6 +198,9 @@ var multipathAddCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Put device %s under multipath on every node?", form["wwid"])); err != nil {
+			return err
+		}
 		data, err := client.AddMultipathWWID(form)
 		if err != nil {
 			return err
@@ -228,6 +232,9 @@ var multipathSetCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Change the multipath settings of %s (%s)?", args[0], prompt.Keys(form))); err != nil {
+			return err
+		}
 		data, err := client.UpdateMultipathWWID(args[0], form)
 		if err != nil {
 			return err
@@ -245,6 +252,9 @@ var multipathDeleteCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := newClient()
 		if err != nil {
+			return err
+		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Remove multipath entry %s?", args[0])); err != nil {
 			return err
 		}
 		if _, err := client.DeleteMultipathWWID(args[0]); err != nil {
@@ -266,6 +276,9 @@ var multipathOverridesCmd = &cobra.Command{
 		}
 		if cmd.Flags().Changed("set") {
 			value, _ := cmd.Flags().GetString("set")
+			if err := prompt.ConfirmCmd(cmd, "Replace the cluster-wide multipath overrides?"); err != nil {
+				return err
+			}
 			data, err := client.SetMultipathOverrides(value)
 			if err != nil {
 				return err
@@ -305,7 +318,15 @@ func addString(cmd *cobra.Command, form map[string]string, flag, key string) {
 
 // Init registers SAN commands.
 func Init(root *cobra.Command) {
-	sanCmd.PersistentFlags().StringVar(&nodeName, "node", "", "Node to query (first online node by default)")
+	// Node-local reads take --node; the SAN status and multipath settings are
+	// cluster-wide, so --node is accepted there only for old scripts.
+	for _, cmd := range []*cobra.Command{lunsCmd, iscsiCmd, nvmeStatusCmd, nvmeControllersCmd, nvmeScanCmd} {
+		cmd.Flags().StringVar(&nodeName, "node", "", "Node to query (first online node by default)")
+	}
+	statusCmd.Flags().StringVar(&nodeName, "node", "", "Has no effect: the SAN status is cluster-wide")
+	_ = statusCmd.Flags().MarkDeprecated("node", "it has no effect; the SAN status is cluster-wide")
+	multipathCmd.PersistentFlags().StringVar(&nodeName, "node", "", "Has no effect: multipath settings are cluster-wide")
+	_ = multipathCmd.PersistentFlags().MarkDeprecated("node", "it has no effect; multipath settings are cluster-wide")
 	nvmeScanCmd.Flags().String("portal", "", "Discovery portal, host or [IPv6] with an optional port")
 	multipathAddCmd.Flags().String("wwid", "", "WWID of the LUN")
 	multipathAddCmd.Flags().String("alias", "", "Multipath map alias")
@@ -322,4 +343,12 @@ func Init(root *cobra.Command) {
 	multipathCmd.AddCommand(multipathListCmd, multipathAddCmd, multipathSetCmd, multipathDeleteCmd, multipathOverridesCmd)
 	sanCmd.AddCommand(statusCmd, lunsCmd, iscsiCmd, nvmeCmd, multipathCmd)
 	root.AddCommand(sanCmd)
+}
+
+// Destructive commands ask for confirmation; --yes skips the question.
+func init() {
+	prompt.AddYesFlag(multipathOverridesCmd)
+	prompt.AddYesFlag(multipathSetCmd)
+	prompt.AddYesFlag(multipathAddCmd)
+	prompt.AddYesFlag(multipathDeleteCmd)
 }

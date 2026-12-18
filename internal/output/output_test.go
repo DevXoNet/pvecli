@@ -15,9 +15,12 @@
 package output
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 	"testing"
+
+	"pvecli/config"
 )
 
 func TestPrintJSON(t *testing.T) {
@@ -86,5 +89,33 @@ func TestPrintSuccess(t *testing.T) {
 	err := PrintSuccess("Operation completed", data)
 	if err != nil {
 		t.Errorf("PrintSuccess failed: %v", err)
+	}
+}
+
+// M5: progress lines must not mix with JSON or YAML on stdout.
+func TestProgressfUsesStderrForStructuredOutput(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	oldOut, oldErr := progressStdout, progressStderr
+	progressStdout, progressStderr = &stdout, &stderr
+	defer func() {
+		progressStdout, progressStderr = oldOut, oldErr
+		_ = config.SetOutputFormat("")
+	}()
+
+	if err := config.SetOutputFormat(config.OutputFormatJSON); err != nil {
+		t.Fatal(err)
+	}
+	Progressf("working %d\n", 1)
+	if stdout.Len() != 0 || stderr.String() != "working 1\n" {
+		t.Fatalf("json mode: stdout=%q stderr=%q", stdout.String(), stderr.String())
+	}
+
+	stderr.Reset()
+	if err := config.SetOutputFormat(config.OutputFormatText); err != nil {
+		t.Fatal(err)
+	}
+	Progressf("working %d\n", 2)
+	if stdout.String() != "working 2\n" || stderr.Len() != 0 {
+		t.Fatalf("text mode: stdout=%q stderr=%q", stdout.String(), stderr.String())
 	}
 }

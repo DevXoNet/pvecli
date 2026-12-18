@@ -19,6 +19,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -41,8 +42,14 @@ var stopCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		err = client.VMAction(node, vmid, "stop")
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Hard-stop %s %s on %s (like pulling the power; use 'shutdown' for a clean stop)?", vmType, vmid, node)); err != nil {
+			return err
+		}
+		upid, err := client.VMAction(node, vmType, vmid, "stop")
 		if err != nil {
+			return err
+		}
+		if err := finishTask(cmd, client, node, vmid, upid); err != nil {
 			return err
 		}
 
@@ -52,6 +59,12 @@ var stopCmd = &cobra.Command{
 			"node": node,
 			"type": vmType,
 		}
-		return output.PrintSuccess(fmt.Sprintf("VM/CT %s stopped successfully", vmid), data)
+		return output.PrintSuccess(doneMessage(cmd, fmt.Sprintf("VM/CT %s stopped successfully", vmid), fmt.Sprintf("Stop of VM/CT %s queued (task %s)", vmid, upid)), data)
 	},
+}
+
+// Destructive commands ask for confirmation; --yes skips the question.
+func init() {
+	prompt.AddYesFlag(stopCmd)
+	addWaitFlags(stopCmd, 120)
 }

@@ -24,3 +24,10 @@ func TestAgentPackage(t *testing.T) {
 		t.Error("agentCmd should not be nil")
 	}
 }
+
+// L1: the root command prints errors; cobra must not print them a second time.
+func TestAgentExecSilencesCobraErrors(t *testing.T) {
+	if !agentExecCmd.SilenceErrors || !agentExecCmd.SilenceUsage {
+		t.Fatal("agent exec must set SilenceErrors and SilenceUsage")
+	}
+}

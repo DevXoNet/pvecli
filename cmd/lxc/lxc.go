@@ -49,23 +49,23 @@ Examples:
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfg, err := config.LoadConfig()
 		if err != nil {
-			output.PrintError(fmt.Errorf("config error: %w", err))
-			return nil
+			return fmt.Errorf("config error: %w", err)
 		}
 		client := pve.NewClient(cfg)
 
 		// Get all storages from datacenter (faster than per-node)
 		storages, err := client.GetAllStorages()
 		if err != nil {
-			output.PrintError(err)
-			return nil
+			return err
 		}
 
 		// Get first node for querying content
 		nodes, err := client.GetNodes()
-		if err != nil || len(nodes) == 0 {
-			output.PrintError(fmt.Errorf("no nodes available"))
-			return nil
+		if err != nil {
+			return err
+		}
+		if len(nodes) == 0 {
+			return fmt.Errorf("no nodes available")
 		}
 		firstNode := nodes[0].Node
 

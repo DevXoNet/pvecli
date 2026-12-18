@@ -15,6 +15,7 @@
 package vm
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -46,16 +47,16 @@ Default mode is Full Clone (independent copy). Linked Clone is optional for same
 
 Examples:
   # Full clone (default, independent copy)
-  pvecli clone 9005 --new-id 107 --name web-server-01
+  pvecli vm clone 9005 --new-id 107 --name web-server-01
 
   # Linked clone (same node only, fast and space-efficient)
-  pvecli clone 9005 --new-id 107 --name web-server-01 --full=false
+  pvecli vm clone 9005 --new-id 107 --name web-server-01 --full=false
 
   # Clone with custom storage (typically for full clone)
-  pvecli clone 9005 --new-id 107 --name web-server-01 --storage local-lvm
+  pvecli vm clone 9005 --new-id 107 --name web-server-01 --storage local-lvm
 
   # Clone and start immediately
-  pvecli clone 9005 --new-id 107 --name web-server-01 --start`,
+  pvecli vm clone 9005 --new-id 107 --name web-server-01 --start`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		templateID, err := strconv.Atoi(args[0])
@@ -74,13 +75,16 @@ Examples:
 
 		client := pve.NewClient(cfg)
 
-		// Pre-check: ensure new ID is not already in use anywhere in the cluster //TODO now work , I need to fix the error output
+		// Pre-check: ensure new ID is not already in use anywhere in the cluster.
+		// Any error other than "not found" means the check itself failed.
 		if _, _, err := client.FindVM(cloneNewID); err == nil {
 			return fmt.Errorf("new VM ID %d is already in use", cloneNewID)
+		} else if !errors.Is(err, pve.ErrNotFound) {
+			return fmt.Errorf("cannot check whether VM ID %d is free: %w", cloneNewID, err)
 		}
 
 		// Find template VM
-		fmt.Printf("Looking for template VM %d...\n", templateID)
+		output.Progressf("Looking for template VM %d...\n", templateID)
 		node, vmType, err := client.FindVM(templateID)
 		if err != nil {
 			return fmt.Errorf("template VM %d not found: %w", templateID, err)
@@ -117,25 +121,25 @@ Examples:
 			cloneName = fmt.Sprintf("vm-%d", cloneNewID)
 		}
 
-		fmt.Printf("\n╔════════════════════════════════════════╗\n")
-		fmt.Printf("║         Cloning VM Template            ║\n")
-		fmt.Printf("╚════════════════════════════════════════╝\n\n")
-		fmt.Printf("Template ID:   %d\n", templateID)
-		fmt.Printf("New VM ID:     %d\n", cloneNewID)
-		fmt.Printf("Name:          %s\n", cloneName)
-		fmt.Printf("Source Node:   %s\n", node)
-		fmt.Printf("Target Node:   %s\n", targetNode)
-		fmt.Printf("Clone Mode:    %s\n", cloneMode)
+		output.Progressf("\n╔════════════════════════════════════════╗\n")
+		output.Progressf("║         Cloning VM Template            ║\n")
+		output.Progressf("╚════════════════════════════════════════╝\n\n")
+		output.Progressf("Template ID:   %d\n", templateID)
+		output.Progressf("New VM ID:     %d\n", cloneNewID)
+		output.Progressf("Name:          %s\n", cloneName)
+		output.Progressf("Source Node:   %s\n", node)
+		output.Progressf("Target Node:   %s\n", targetNode)
+		output.Progressf("Clone Mode:    %s\n", cloneMode)
 		if cloneStorage != "" {
-			fmt.Printf("Storage:       %s\n", cloneStorage)
+			output.Progressf("Storage:       %s\n", cloneStorage)
 		}
 		if clonePool != "" {
-			fmt.Printf("Pool:          %s\n", clonePool)
+			output.Progressf("Pool:          %s\n", clonePool)
 		}
-		fmt.Println()
+		output.Progressf("\n")
 
 		// Execute clone
-		fmt.Printf("Cloning VM %d -> %d...\n", templateID, cloneNewID)
+		output.Progressf("Cloning VM %d -> %d...\n", templateID, cloneNewID)
 
 		taskID, err := client.CloneVM(node, templateID, vmType, pve.CloneParams{
 			NewID:       cloneNewID,
@@ -150,8 +154,8 @@ Examples:
 			return fmt.Errorf("clone failed: %w", err)
 		}
 
-		fmt.Printf("Clone task started: %s\n", taskID)
-		fmt.Println("Waiting for clone to complete...")
+		output.Progressf("Clone task started: %s\n", taskID)
+		output.Progressf("Waiting for clone to complete...\n")
 
 		// Wait for task to complete
 		err = client.WaitForTask(targetNode, taskID, 300) // 5 minute timeout
@@ -159,16 +163,16 @@ Examples:
 			return fmt.Errorf("clone task failed: %w", err)
 		}
 
-		fmt.Printf("\n✓ VM %d cloned successfully to VM %d\n", templateID, cloneNewID)
+		output.Progressf("\n✓ VM %d cloned successfully to VM %d\n", templateID, cloneNewID)
 
 		// Start VM if requested
 		if cloneStart {
-			fmt.Printf("\nStarting VM %d...\n", cloneNewID)
+			output.Progressf("\nStarting VM %d...\n", cloneNewID)
 			err = client.StartVM(targetNode, cloneNewID, vmType)
 			if err != nil {
 				return fmt.Errorf("failed to start VM: %w", err)
 			}
-			fmt.Printf("✓ VM %d started successfully\n", cloneNewID)
+			output.Progressf("✓ VM %d started successfully\n", cloneNewID)
 		}
 
 		// Prepare output data

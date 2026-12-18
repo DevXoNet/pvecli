@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -175,8 +177,46 @@ func (c *Client) CreateSDNFabric(form map[string]string) (interface{}, error) {
 	return c.Write(http.MethodPost, "/cluster/sdn/fabrics/fabric", form)
 }
 
+// PartialError means a combined result is incomplete: Failed of Total parts
+// could not be read. The data returned with it holds the parts that worked.
+type PartialError struct {
+	Failed, Total int
+	Err           error
+}
+
+func (e *PartialError) Error() string {
+	return fmt.Sprintf("%d of %d parts could not be read: %v", e.Failed, e.Total, e.Err)
+}
+
+func (e *PartialError) Unwrap() error { return e.Err }
+
+// SDNFabricStatus combines the interfaces, neighbors and routes of a fabric on
+// a node. The fabric endpoint itself only lists these sub-directories.
 func (c *Client) SDNFabricStatus(node, fabric string) (interface{}, error) {
-	return c.Get("/nodes/"+seg(node)+"/sdn/fabrics/"+seg(fabric), nil)
+	status := map[string]interface{}{}
+	var firstErr error
+	failed := 0
+	parts := []string{"interfaces", "neighbors", "routes"}
+	for _, part := range parts {
+		data, err := c.Get("/nodes/"+seg(node)+"/sdn/fabrics/"+seg(fabric)+"/"+part, nil)
+		if err != nil {
+			// Keep the parts that worked; report the failed ones inline.
+			status[part] = map[string]interface{}{"error": err.Error()}
+			if firstErr == nil {
+				firstErr = err
+			}
+			failed++
+			continue
+		}
+		status[part] = data
+	}
+	if failed == len(parts) {
+		return nil, firstErr
+	}
+	if failed > 0 {
+		return status, &PartialError{Failed: failed, Total: len(parts), Err: firstErr}
+	}
+	return status, nil
 }
 
 func (c *Client) SDNFabricNeighbors(node, fabric string) (interface{}, error) {
@@ -223,8 +263,156 @@ func (c *Client) NodeNetworks(node string) (interface{}, error) {
 	return c.Get("/nodes/"+seg(node)+"/network", nil)
 }
 
-func (c *Client) UpdateNodeNetwork(node, iface string, form map[string]string) (interface{}, error) {
-	return c.Write(http.MethodPut, "/nodes/"+seg(node)+"/network/"+seg(iface), form)
+// networkUpdateKeys are the settings of PUT /nodes/{node}/network/{iface}
+// (Proxmox VE 9.3 API schema) that describe an interface and are sent back
+// unchanged on an update. cidr/cidr6 are left out because Proxmox VE rejects
+// them together with address/netmask.
+var networkUpdateKeys = []string{
+	"type", "address", "netmask", "gateway", "address6", "netmask6", "gateway6",
+	"autostart", "mtu", "comments", "comments6",
+	"bridge_ports", "bridge_vlan_aware", "bridge_vids",
+	"slaves", "bond_mode", "bond-primary", "bond_xmit_hash_policy",
+	"ovs_bonds", "ovs_bridge", "ovs_options", "ovs_ports", "ovs_tag",
+	"vlan-id", "vlan-raw-device", "vrf", "ip-forward",
+}
+
+// UpdateNodeNetwork changes settings of one host interface and keeps the rest.
+//
+// The Proxmox VE update is not a partial update: "type" is required, and an
+// update without "address" sets the interface method to manual and drops its
+// IPv4 address (PVE/API2/Network.pm, update_network). So the current settings
+// are read first and sent back together with the changes.
+//
+// The API has no digest or lock for this call, so an edit made by someone
+// else between the read and the write is overwritten. The interface is read
+// again afterwards and differences are reported; that detects some races, it
+// does not prevent them. Check PendingNetworkChanges before, and review the
+// returned pending changes before 'node network reload'.
+func (c *Client) UpdateNodeNetwork(node, iface string, changes map[string]string) (*NetworkUpdate, error) {
+	path := "/nodes/" + seg(node) + "/network/" + seg(iface)
+	current, err := c.Get(path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("read interface %s on %s: %w", iface, node, err)
+	}
+	form, err := networkUpdateForm(current, changes)
+	if err != nil {
+		return nil, fmt.Errorf("interface %s on %s: %w", iface, node, err)
+	}
+	if _, err := c.Write(http.MethodPut, path, form); err != nil {
+		return nil, err
+	}
+	result := &NetworkUpdate{}
+	after, err := c.Get(path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("the change was sent, but interface %s could not be read back: %w", iface, err)
+	}
+	result.Mismatch, result.Unverified = compareNetworkFields(after, form)
+	if result.Changes, err = c.PendingNetworkChanges(node); err != nil {
+		return nil, fmt.Errorf("the change was sent, but the pending changes could not be read: %w", err)
+	}
+	return result, nil
+}
+
+// NetworkUpdate is the outcome of UpdateNodeNetwork.
+type NetworkUpdate struct {
+	// Changes is the pending diff (interfaces -> interfaces.new) on the node.
+	Changes string `json:"pending_changes" yaml:"pending_changes"`
+	// Mismatch lists fields that read back differently from what was sent:
+	// someone else changed the interface at the same time, or Proxmox VE
+	// normalised the value.
+	Mismatch []string `json:"mismatch,omitempty" yaml:"mismatch,omitempty"`
+	// Unverified lists sent fields that the API does not report back.
+	Unverified []string `json:"unverified,omitempty" yaml:"unverified,omitempty"`
+}
+
+// compareNetworkFields compares the interface as read back with the form
+// that was sent.
+func compareNetworkFields(after interface{}, sent map[string]string) (mismatch, unverified []string) {
+	config, _ := after.(map[string]interface{})
+	keys := make([]string, 0, len(sent))
+	for key := range sent {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		value, ok := formValue(config[key])
+		switch {
+		case !ok:
+			unverified = append(unverified, key)
+		case value != sent[key]:
+			mismatch = append(mismatch, fmt.Sprintf("%s: sent %q, now %q", key, sent[key], value))
+		}
+	}
+	return mismatch, unverified
+}
+
+// PendingNetworkChanges returns the diff between /etc/network/interfaces
+// and the staged interfaces.new that GET /nodes/{node}/network reports in
+// its "changes" attribute; "" means nothing is staged.
+func (c *Client) PendingNetworkChanges(node string) (string, error) {
+	var out struct {
+		Changes string `json:"changes"`
+	}
+	if err := c.doRequest(http.MethodGet, "/nodes/"+seg(node)+"/network", &out); err != nil {
+		return "", err
+	}
+	return out.Changes, nil
+}
+
+// networkUpdateForm merges the current interface settings with the changes.
+func networkUpdateForm(current interface{}, changes map[string]string) (map[string]string, error) {
+	config, ok := current.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("unexpected interface data %T", current)
+	}
+	form := map[string]string{}
+	for _, key := range networkUpdateKeys {
+		if value, ok := formValue(config[key]); ok {
+			form[key] = value
+		}
+	}
+	// Older data may carry only cidr; send it when there is no address.
+	for _, pair := range [][2]string{{"cidr", "address"}, {"cidr6", "address6"}} {
+		if _, has := form[pair[1]]; !has {
+			if value, ok := formValue(config[pair[0]]); ok {
+				form[pair[0]] = value
+			}
+		}
+	}
+	if form["type"] == "" {
+		return nil, fmt.Errorf("the API did not report the interface type")
+	}
+	// The update always sets method/method6 to static (with an address) or
+	// manual (without), so an interface configured by DHCP or SLAAC would
+	// silently lose that. Such interfaces are refused.
+	for _, key := range []string{"method", "method6"} {
+		method, _ := config[key].(string)
+		switch method {
+		case "", "static", "manual":
+		default:
+			return nil, fmt.Errorf("%s is %q; Proxmox VE would change it to static/manual on this update, so pvecli refuses. Change it in the web UI or /etc/network/interfaces", key, method)
+		}
+	}
+	for key, value := range changes {
+		form[key] = value
+	}
+	return form, nil
+}
+
+// formValue renders a JSON value from the API as a form value.
+func formValue(value interface{}) (string, bool) {
+	switch typed := value.(type) {
+	case nil:
+		return "", false
+	case string:
+		return typed, typed != ""
+	case bool:
+		return BoolForm(typed), true
+	case float64:
+		return strconv.FormatFloat(typed, 'f', -1, 64), true
+	default:
+		return fmt.Sprint(typed), true
+	}
 }
 
 func (c *Client) ReloadNodeNetwork(node string) (interface{}, error) {
@@ -339,6 +527,9 @@ type MigrateOptions struct {
 	Online             bool
 	SkipConfigCheck    bool
 	WithConntrackState bool
+	// Restart migrates a running container by stopping it, moving it and
+	// starting it again (containers cannot be migrated live).
+	Restart bool
 }
 
 // Migrate migrates a VM or container to another node.
@@ -355,10 +546,36 @@ func (c *Client) Migrate(node string, vmid int, vmType string, opts MigrateOptio
 	if opts.WithConntrackState && vmType == "qemu" {
 		data["with-conntrack-state"] = "1"
 	}
+	if opts.Restart && vmType == "lxc" {
+		data["restart"] = "1"
+	}
 	out, err := c.Write(http.MethodPost, fmt.Sprintf("/nodes/%s/%s/%d/migrate", seg(node), seg(vmType), vmid), data)
 	if err != nil {
 		return "", err
 	}
 	task, _ := out.(string)
 	return task, nil
+}
+
+// CephClusterStatus returns the raw 'ceph status' of the cluster, with
+// health checks and their detail lines (GET /cluster/ceph/status).
+func (c *Client) CephClusterStatus() (interface{}, error) {
+	return c.Get("/cluster/ceph/status", nil)
+}
+
+// CephMetadata returns the daemons of the Ceph cluster (mon, mgr, mds as
+// objects keyed by "<name>@<host>", osd as a list) and the Ceph version
+// installed on each node (GET /cluster/ceph/metadata).
+func (c *Client) CephMetadata() (interface{}, error) {
+	return c.Get("/cluster/ceph/metadata", nil)
+}
+
+// UPIDNode returns the node a task runs on, from its UPID
+// ("UPID:<node>:..."), or "" when upid is not one.
+func UPIDNode(upid string) string {
+	parts := strings.Split(upid, ":")
+	if len(parts) < 3 || parts[0] != "UPID" {
+		return ""
+	}
+	return parts[1]
 }

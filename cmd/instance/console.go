@@ -14,15 +14,21 @@
 package instance
 
 import (
+	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"os/signal"
+	"runtime"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
 	"pvecli/config"
 	"pvecli/internal/output"
@@ -31,15 +37,17 @@ import (
 )
 
 var (
-	consoleSSHUser     string
-	consoleSSHKeyPath  string
-	consoleSSHPort     int
-	consoleSSH         bool
-	consoleTerminal    bool
-	consoleVNCViewer   bool
-	consoleLocalPort   int
-	consoleRemotePort  int
-	consoleOpenBrowser bool
+	consoleSSHUser    string
+	consoleSSHKeyPath string
+	consoleSSHPort    int
+	consoleSSH        bool
+	consoleTerminal   bool
+	// consoleAcceptNewHostKeys records unknown host keys on first use.
+	consoleAcceptNewHostKeys bool
+	consoleVNCViewer         bool
+	consoleLocalPort         int
+	consoleRemotePort        int
+	consoleOpenBrowser       bool
 )
 
 var consoleCmd = &cobra.Command{
@@ -50,20 +58,24 @@ var consoleCmd = &cobra.Command{
 	Long: `Access VM/Container console - multiple modes available.
 
 Modes:
-1. Browser (default): Opens noVNC in browser via SSH tunnel
+1. Browser (default): Prints and opens the noVNC console URL of the Proxmox VE web UI
 2. Terminal (--terminal): Opens console directly (qm terminal for VM, pct enter for LXC)
-3. VNC Viewer (--vncviewer): Opens VNC client (if installed)
-4. SSH (--ssh): Opens SSH console to the host node
+3. VNC Viewer (--vncviewer): SSH tunnel + VNC client; only for VMs with a TCP VNC
+   server (args: -vnc 0.0.0.0:<display>) or an explicit --remote-port
+4. SSH (--ssh): SSH to the guest itself, at the IP from the QEMU guest agent (VM)
+   or the static ip= in the container config (LXC); when no IP is found it
+   falls back to SSH on the host node
 
 This command:
 1. Automatically detects which node hosts the instance
-2. Creates SSH tunnel (browser/vncviewer) or direct SSH (terminal/ssh)
+2. Prints the noVNC URL (browser), creates an SSH tunnel to the node (vncviewer) or
+   connects via SSH: to the node (terminal) or to the guest (ssh)
 3. Opens console in selected mode
 
 Exit Instructions:
 - Terminal mode (VM): Press Ctrl+O to exit, then 'exit' for SSH
 - Terminal mode (LXC): Type 'exit' or press Ctrl+D, then 'exit' for SSH
-- Browser/VNC mode: Press Ctrl+C to close tunnel
+- VNC viewer mode: Press Ctrl+C to close the tunnel
 - SSH mode: Type 'exit' or press Ctrl+D
 
 Examples:
@@ -71,26 +83,28 @@ Examples:
   pvecli console 240 --terminal         # Terminal mode (qm terminal)
   pvecli console 240 -t                 # Short form
   pvecli console 240 --vncviewer        # VNC client mode
-  pvecli console 240 --ssh              # SSH to host node
+  pvecli console 240 --ssh              # SSH to the guest (host node if it has no IP)
   pvecli console 240 --ssh --user admin # SSH with custom user
-  pvecli console 240 --browser=false    # Tunnel only, no browser
-  pvecli console 240 --local-port 12345 # Custom local port`,
+  pvecli console 240 --browser=false    # Print the URL only
+  pvecli console 240 -v --local-port 12345 # VNC viewer on a custom local port`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		vmid := args[0]
+		// The VMID is used in a remote shell command, so it must be a plain number.
+		if !isDigits(vmid) {
+			return fmt.Errorf("invalid VMID %q", vmid)
+		}
 		// Load configuration
 		cfg, err := config.LoadConfig()
 		if err != nil {
-			output.PrintError(fmt.Errorf("config error: %w", err))
-			return nil
+			return fmt.Errorf("config error: %w", err)
 		}
 		client := pve.NewClient(cfg)
 
 		// Get cluster config for SSH settings
 		cluster, err := config.GetCurrentCluster()
 		if err != nil {
-			output.PrintError(err)
-			return nil
+			return err
 		}
 
 		// Get SSH settings from config or flags
@@ -109,6 +123,14 @@ Examples:
 		if sshKeyPath == "" {
 			sshKeyPath = ssh.GetDefaultSSHKeyPath()
 		}
+		sshKeyPath = config.ExpandHome(sshKeyPath)
+		// Host keys: every ssh call is told explicitly how to check them, so a
+		// laxer setting in the user's ssh config ("no", "ask") does not apply.
+		acceptNew, err := cluster.AcceptNewHostKeys(consoleAcceptNewHostKeys)
+		if err != nil {
+			return err
+		}
+		hostKeyOpts := hostKeyOptions(acceptNew)
 
 		sshPort := consoleSSHPort
 		if sshPort == 0 && cluster.SSHPort != 0 {
@@ -119,14 +141,17 @@ Examples:
 		}
 
 		// Find node and instance type
-		fmt.Printf("Locating instance %s...\n", vmid)
+		output.Progressf("Locating instance %s...\n", vmid)
 		node, instanceType, err := FindInstance(client, vmid)
 		if err != nil {
-			output.PrintError(err)
-			return nil
+			return err
 		}
 
-		// SSH mode - connect to host node
+		// SSH mode - connect to the guest IP, or to the host node when there is none
+		if (consoleSSH || consoleTerminal) && !term.IsTerminal(int(os.Stdin.Fd())) {
+			return fmt.Errorf("console --ssh and --terminal need an interactive terminal")
+		}
+
 		if consoleSSH {
 			// Try to get VM/container IP
 			var vmIP string
@@ -140,7 +165,12 @@ Examples:
 				vmIP, ipErr = client.GetContainerIPFromConfig(node, vmid)
 			}
 
-			if ipErr != nil || vmIP == "" {
+			// The address comes from the guest (agent or container config), so it
+			// is only used as an SSH target when it is a literal IP address.
+			if ipErr == nil && net.ParseIP(vmIP) == nil {
+				ipErr = fmt.Errorf("guest reported an invalid IP address %q", vmIP)
+			}
+			if ipErr != nil || net.ParseIP(vmIP) == nil {
 				// Fallback to node SSH
 				fmt.Printf("Could not get %s IP: %v\n", instanceType, ipErr)
 				fmt.Printf("\nFalling back to node SSH connection...\n")
@@ -155,8 +185,7 @@ Examples:
 				// Get node IP
 				nodes, err := client.GetNodes()
 				if err != nil {
-					output.PrintError(fmt.Errorf("failed to get nodes: %w", err))
-					return nil
+					return fmt.Errorf("failed to get nodes: %w", err)
 				}
 
 				var nodeIP string
@@ -168,8 +197,7 @@ Examples:
 				}
 
 				if nodeIP == "" {
-					output.PrintError(fmt.Errorf("could not find IP for node %s", node))
-					return nil
+					return fmt.Errorf("could not find IP for node %s", node)
 				}
 
 				vmIP = nodeIP
@@ -183,19 +211,15 @@ Examples:
 			sshCmd := exec.Command("ssh",
 				"-i", sshKeyPath,
 				"-p", fmt.Sprintf("%d", sshPort),
-				"-o", "StrictHostKeyChecking=no",
-				"-o", "UserKnownHostsFile=/dev/null",
+				"--",
 				fmt.Sprintf("%s@%s", sshUser, vmIP),
 			)
+			sshCmd.Args = withOptions(sshCmd.Args, hostKeyOpts)
 			sshCmd.Stdin = os.Stdin
 			sshCmd.Stdout = os.Stdout
 			sshCmd.Stderr = os.Stderr
 
-			if err := sshCmd.Run(); err != nil {
-				output.PrintError(err)
-				return nil
-			}
-			return nil
+			return sshError(fmt.Sprintf("%s@%s", sshUser, vmIP), sshCmd.Run())
 		}
 
 		// Terminal mode - direct terminal via SSH (qm terminal for VMs, pct enter for LXC)
@@ -207,8 +231,7 @@ Examples:
 			// Get node IP
 			nodes, err := client.GetNodes()
 			if err != nil {
-				output.PrintError(fmt.Errorf("failed to get nodes: %w", err))
-				return nil
+				return fmt.Errorf("failed to get nodes: %w", err)
 			}
 
 			var nodeIP string
@@ -220,8 +243,7 @@ Examples:
 			}
 
 			if nodeIP == "" {
-				output.PrintError(fmt.Errorf("could not find IP for node %s", node))
-				return nil
+				return fmt.Errorf("could not find IP for node %s", node)
 			}
 
 			instanceName := "VM"
@@ -249,12 +271,12 @@ Examples:
 			sshTerminalCmd := exec.Command("ssh",
 				"-i", sshKeyPath,
 				"-p", strconv.Itoa(sshPort),
-				"-o", "StrictHostKeyChecking=no",
-				"-o", "UserKnownHostsFile=/dev/null",
 				"-t", // Force pseudo-terminal allocation
+				"--",
 				fmt.Sprintf("%s@%s", sshUser, nodeIP),
 				fmt.Sprintf("%s %s", terminalCommand, vmid),
 			)
+			sshTerminalCmd.Args = withOptions(sshTerminalCmd.Args, hostKeyOpts)
 			sshTerminalCmd.Stdin = os.Stdin
 			sshTerminalCmd.Stdout = os.Stdout
 			sshTerminalCmd.Stderr = os.Stderr
@@ -266,36 +288,47 @@ Examples:
 					fmt.Printf("   pvecli console %s\n\n", vmid)
 					fmt.Printf("Or use SSH to the node and run:\n")
 					fmt.Printf("   pct enter %s\n\n", vmid)
-				} else {
-					output.PrintError(fmt.Errorf("failed to open terminal: %w", err))
 				}
-				return nil
+				return fmt.Errorf("failed to open terminal: %w", sshError(fmt.Sprintf("%s@%s", sshUser, nodeIP), err))
 			}
 
 			fmt.Printf("\nTerminal session closed.\n")
 			return nil
 		}
 
-		// Get VM config to find VNC display
-		vmConfig, err := client.GetInstanceConfig(node, vmid, instanceType)
-		if err != nil {
-			output.PrintError(fmt.Errorf("failed to get VM config: %w", err))
+		if !consoleVNCViewer {
+			// Browser mode: the noVNC page is served by Proxmox VE itself, so
+			// no tunnel or node lookup is needed; the browser logs in to the web UI.
+			novncURL := noVNCURL(cluster.APIURL, "", node, vmid, instanceType)
+			fmt.Printf("noVNC Console URL:\n   %s\n", novncURL)
+			if consoleOpenBrowser {
+				if err := openBrowser(novncURL); err != nil {
+					fmt.Printf("Could not open a browser (%v); open the URL above manually.\n", err)
+				}
+			}
 			return nil
 		}
 
-		// Calculate VNC port (default is 5900 + display number)
-		// Most VMs use display 0, so VNC port is 5900
-		vncDisplay := 0
-		if displayStr, ok := vmConfig["display"].(string); ok {
-			// Parse display string (e.g., "vnc=:0"); retain display 0 if Proxmox returns another format.
-			if _, err := fmt.Sscanf(displayStr, "vnc=:%d", &vncDisplay); err != nil {
-				vncDisplay = 0
-			}
+		// Get VM config to find VNC display
+		vmConfig, err := client.GetInstanceConfig(node, vmid, instanceType)
+		if err != nil {
+			return fmt.Errorf("failed to get VM config: %w", err)
 		}
 
+		// Proxmox VE serves guest consoles through noVNC on its web port; QEMU
+		// VNC normally listens only on a unix socket with a one-time ticket.
+		// A TCP VNC port exists only when the VM has "args: -vnc host:display".
+		qemuArgs, _ := vmConfig["args"].(string)
 		remotePort := consoleRemotePort
 		if remotePort == 0 {
-			remotePort = 5900 + vncDisplay
+			if port, ok := vncPortFromArgs(qemuArgs); ok {
+				remotePort = port
+			}
+		}
+		if consoleVNCViewer && (instanceType != "qemu" || remotePort == 0) {
+			return fmt.Errorf("%s %s has no TCP VNC server, so a VNC viewer cannot connect.\n"+
+				"Use the noVNC console instead: pvecli console %s\n"+
+				"(or add 'args: -vnc 0.0.0.0:<display>' to the VM, or pass --remote-port)", instanceType, vmid, vmid)
 		}
 
 		localPort := consoleLocalPort
@@ -306,8 +339,7 @@ Examples:
 		// Get node IP
 		nodes, err := client.GetNodes()
 		if err != nil {
-			output.PrintError(fmt.Errorf("failed to get nodes: %w", err))
-			return nil
+			return fmt.Errorf("failed to get nodes: %w", err)
 		}
 
 		var nodeIP string
@@ -319,12 +351,11 @@ Examples:
 		}
 
 		if nodeIP == "" {
-			output.PrintError(fmt.Errorf("could not find IP for node %s", node))
-			return nil
+			return fmt.Errorf("could not find IP for node %s", node)
 		}
 
 		fmt.Printf("Found VM %s on node %s (%s)\n", vmid, node, nodeIP)
-		fmt.Printf("VNC display: %d, VNC port: %d\n", vncDisplay, remotePort)
+		fmt.Printf("VNC port: %d\n", remotePort)
 		fmt.Printf("Creating SSH tunnel: localhost:%d -> %s:%d\n", localPort, nodeIP, remotePort)
 
 		// Create SSH tunnel command
@@ -334,21 +365,48 @@ Examples:
 			"-L", tunnelSpec,
 			"-i", sshKeyPath,
 			"-p", strconv.Itoa(sshPort),
-			"-o", "StrictHostKeyChecking=no",
-			"-o", "UserKnownHostsFile=/dev/null",
 			"-o", "ExitOnForwardFailure=yes",
-			"-N", // Don't execute remote command
-			fmt.Sprintf("%s@%s", sshUser, nodeIP),
 		)
+		tunnelDest := fmt.Sprintf("%s@%s", sshUser, nodeIP)
+		sshCmd.Args = append(sshCmd.Args, hostKeyOpts...)
+		sshCmd.Args = append(sshCmd.Args, "-N", "--", tunnelDest)
+
+		// Catch Ctrl+C before the tunnel starts, so it is always closed
+		// instead of leaving an orphaned "ssh -N" behind.
+		sigChan := make(chan os.Signal, 1)
+		signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+		defer signal.Stop(sigChan)
 
 		// Start SSH tunnel
 		if err := sshCmd.Start(); err != nil {
-			output.PrintError(fmt.Errorf("failed to start SSH tunnel: %w", err))
-			return nil
+			return fmt.Errorf("failed to start SSH tunnel: %w", err)
+		}
+
+		// Watch the tunnel process; with ExitOnForwardFailure it exits when the
+		// forward cannot be set up.
+		tunnelDone := make(chan error, 1)
+		go func() { tunnelDone <- sshCmd.Wait() }()
+		closeTunnel := func() {
+			fmt.Printf("\nClosing SSH tunnel...\n")
+			if err := sshCmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+				fmt.Printf("Warning: failed to kill SSH process: %v\n", err)
+			}
+			<-tunnelDone
+			fmt.Printf("Tunnel closed. Goodbye!\n")
 		}
 
 		// Wait a bit for tunnel to establish
-		time.Sleep(1 * time.Second)
+		select {
+		case err := <-tunnelDone:
+			if err == nil {
+				err = fmt.Errorf("ssh exited")
+			}
+			return fmt.Errorf("SSH tunnel to %s failed: %w", nodeIP, err)
+		case <-sigChan:
+			closeTunnel()
+			return nil
+		case <-time.After(1 * time.Second):
+		}
 
 		fmt.Printf("SSH tunnel established!\n\n")
 
@@ -385,76 +443,145 @@ Examples:
 			fmt.Printf("Press Ctrl+C to close the tunnel...\n")
 
 			// Wait for interrupt
-			sigChan := make(chan os.Signal, 1)
-			signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
-			<-sigChan
-
-			fmt.Printf("\nClosing SSH tunnel...\n")
-			if err := sshCmd.Process.Kill(); err != nil {
-				fmt.Printf("Warning: failed to kill SSH process: %v\n", err)
+			select {
+			case <-sigChan:
+			case err := <-tunnelDone:
+				return tunnelClosedError(nodeIP, err)
 			}
-			fmt.Printf("Tunnel closed. Goodbye!\n")
+
+			closeTunnel()
 			return nil
 		}
 
-		// Get Proxmox VE web interface URL for noVNC
-		proxmoxURL := cluster.APIURL
-		if proxmoxURL == "" {
-			proxmoxURL = fmt.Sprintf("https://%s:8006", nodeIP)
-		}
-
-		// Construct noVNC URL
-		// Format: https://proxmox:8006/?console=kvm&novnc=1&vmid=100&node=node01
-		novncURL := fmt.Sprintf("%s/?console=kvm&novnc=1&vmid=%s&node=%s", proxmoxURL, vmid, node)
-
-		fmt.Printf("noVNC Console URL:\n")
-		fmt.Printf("   %s\n\n", novncURL)
-
-		// Open browser if requested
-		if consoleOpenBrowser {
-			fmt.Printf("Opening browser...\n")
-			var browserCmd *exec.Cmd
-			switch {
-			case exec.Command("xdg-open", novncURL).Run() == nil:
-				// Linux
-			case exec.Command("open", novncURL).Run() == nil:
-				// macOS
-			case exec.Command("cmd", "/c", "start", novncURL).Run() == nil:
-				// Windows
-			default:
-				fmt.Printf("Could not open browser automatically\n")
-				fmt.Printf("   Please open the URL above manually\n")
-			}
-			_ = browserCmd
-		}
-
-		fmt.Printf("Alternative: Use VNC client to connect to localhost:%d\n", localPort)
-		fmt.Printf("   Example: vncviewer localhost:%d\n\n", localPort)
-		fmt.Printf("Press Ctrl+C to close the tunnel...\n")
-
-		// Wait for interrupt signal
-		sigChan := make(chan os.Signal, 1)
-		signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
-		<-sigChan
-
-		fmt.Printf("\nClosing SSH tunnel...\n")
-
-		// Kill SSH process
-		if err := sshCmd.Process.Kill(); err != nil {
-			fmt.Printf("Warning: failed to kill SSH process: %v\n", err)
-		}
-
-		fmt.Printf("Tunnel closed. Goodbye!\n")
 		return nil
 	},
 }
 
+// withOptions inserts ssh options right after the program name, before "--".
+func withOptions(args, options []string) []string {
+	if len(options) == 0 || len(args) == 0 {
+		return args
+	}
+	out := append([]string{args[0]}, options...)
+	return append(out, args[1:]...)
+}
+
+// sshError explains the exit status 255 that ssh uses for its own failures
+// (connection refused, authentication, host key). Other statuses come from
+// the remote session and are returned unchanged.
+func sshError(target string, err error) error {
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && exitErr.ExitCode() == 255 {
+		return fmt.Errorf("ssh to %s failed (exit 255): check that 'ssh %s' works from this machine", target, target)
+	}
+	if errors.As(err, &exitErr) && exitErr.ExitCode() > 0 {
+		// The remote session ended with this status; pass it on like ssh does.
+		return &output.ExitError{Code: exitErr.ExitCode()}
+	}
+	return err
+}
+
+// vncPortFromArgs finds the TCP VNC port in QEMU extra args such as
+// "-vnc 0.0.0.0:77" (port 5977). Unix-socket VNC has no port.
+func vncPortFromArgs(args string) (int, bool) {
+	fields := strings.Fields(args)
+	for i := 0; i+1 < len(fields); i++ {
+		if fields[i] != "-vnc" {
+			continue
+		}
+		spec := strings.SplitN(fields[i+1], ",", 2)[0]
+		if strings.HasPrefix(spec, "unix:") {
+			return 0, false
+		}
+		colon := strings.LastIndex(spec, ":")
+		if colon < 0 {
+			return 0, false
+		}
+		display, err := strconv.Atoi(spec[colon+1:])
+		if err != nil || display < 0 {
+			return 0, false
+		}
+		return 5900 + display, true
+	}
+	return 0, false
+}
+
+// tunnelClosedError describes an SSH tunnel that exited on its own.
+func tunnelClosedError(nodeIP string, err error) error {
+	if err == nil {
+		return fmt.Errorf("SSH tunnel to %s closed unexpectedly", nodeIP)
+	}
+	return fmt.Errorf("SSH tunnel to %s closed unexpectedly: %w", nodeIP, err)
+}
+
+// isDigits reports whether s is a non-empty string of ASCII digits.
+func isDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// hostKeyOptions is the ssh option for host key checking: "yes" (unknown
+// and changed keys are refused) or, when opted in, "accept-new" (unknown
+// keys are recorded, changed keys are still refused).
+func hostKeyOptions(acceptNew bool) []string {
+	if acceptNew {
+		return []string{"-o", "StrictHostKeyChecking=accept-new"}
+	}
+	return []string{"-o", "StrictHostKeyChecking=yes"}
+}
+
+// noVNCURL builds the Proxmox VE web console URL. apiURL is the configured
+// API endpoint (https://host:8006/api2/json); the console lives at the web root.
+func noVNCURL(apiURL, nodeIP, node, vmid, instanceType string) string {
+	base := strings.TrimRight(apiURL, "/")
+	base = strings.TrimSuffix(base, "/api2/json")
+	base = strings.TrimRight(base, "/")
+	if base == "" {
+		base = "https://" + net.JoinHostPort(nodeIP, "8006")
+	}
+	consoleType := "kvm"
+	if instanceType == "lxc" {
+		consoleType = "lxc"
+	}
+	query := url.Values{}
+	query.Set("console", consoleType)
+	query.Set("novnc", "1")
+	query.Set("vmid", vmid)
+	query.Set("node", node)
+	return base + "/?" + query.Encode()
+}
+
+// openBrowser opens a URL with the platform's default handler. It never goes
+// through a shell, so characters such as & in the URL stay part of it.
+func openBrowser(target string) error {
+	var name string
+	var args []string
+	switch runtime.GOOS {
+	case "darwin":
+		name, args = "open", []string{target}
+	case "windows":
+		name, args = "rundll32", []string{"url.dll,FileProtocolHandler", target}
+	default:
+		name, args = "xdg-open", []string{target}
+	}
+	return exec.Command(name, args...).Run()
+}
+
 func init() {
-	consoleCmd.Flags().BoolVar(&consoleSSH, "ssh", false, "Open SSH console to host node")
+	consoleCmd.Flags().BoolVar(&consoleSSH, "ssh", false, "SSH to the guest at its IP (guest agent or container ip=); falls back to the host node when no IP is found")
 	consoleCmd.Flags().StringVarP(&consoleSSHUser, "user", "u", "", "SSH user (default: from config or 'root')")
 	consoleCmd.Flags().StringVarP(&consoleSSHKeyPath, "key", "k", "", "SSH key path (default: from config or ~/.ssh/id_rsa)")
 	consoleCmd.Flags().IntVarP(&consoleSSHPort, "port", "p", 0, "SSH port (default: from config or 22)")
 	consoleCmd.Flags().BoolVarP(&consoleTerminal, "terminal", "t", false, "Open qm terminal directly (no VNC)")
+	consoleCmd.Flags().BoolVar(&consoleAcceptNewHostKeys, "accept-new-host-keys", false,
+		"Record the SSH host key of a host missing from ~/.ssh/known_hosts (trust on first use) instead of refusing it; a changed key is still refused")
 	consoleCmd.Flags().BoolVarP(&consoleVNCViewer, "vncviewer", "v", false, "Open VNC viewer client (requires vncviewer installed)")
 	consoleCmd.Flags().IntVarP(&consoleLocalPort, "local-port", "l", 5900, "Local port for SSH tunnel")
 	consoleCmd.Flags().IntVarP(&consoleRemotePort, "remote-port", "r", 0, "Remote VNC port (default: auto-detect)")

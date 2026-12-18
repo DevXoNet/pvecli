@@ -15,6 +15,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 )
 
@@ -28,7 +29,7 @@ var snapshotRollbackCmd = &cobra.Command{
 	Args:          cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if snapshotName == "" {
-			return cmd.Help()
+			return fmt.Errorf("--name is required")
 		}
 		cfg, err := config.LoadConfig()
 		if err != nil {
@@ -37,6 +38,9 @@ var snapshotRollbackCmd = &cobra.Command{
 		client := pve.NewClient(cfg)
 		node, kind, err := FindInstance(client, args[0])
 		if err != nil {
+			return err
+		}
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Roll guest %s back to snapshot %q? Changes made since the snapshot are lost", args[0], snapshotName)); err != nil {
 			return err
 		}
 		form := map[string]string{}
@@ -51,8 +55,8 @@ var snapshotRollbackCmd = &cobra.Command{
 		if err := waitForGuestTask(client, node, taskID, snapshotTimeout); err != nil {
 			return fmt.Errorf("rollback to %s failed: %w", snapshotName, err)
 		}
-		return output.Print(map[string]interface{}{
-			"vmid": args[0], "node": node, "type": kind, "snapshot": snapshotName, "task": taskID,
+		return output.PrintSuccess(fmt.Sprintf("Guest %s rolled back to snapshot '%s'", args[0], snapshotName), map[string]interface{}{
+			"vmid": args[0], "node": node, "type": kind, "snapshot": snapshotName, "task_id": taskID,
 		})
 	},
 }
@@ -63,4 +67,9 @@ func init() {
 	snapshotRollbackCmd.Flags().IntVar(&snapshotTimeout, "timeout", 300, "Seconds to wait for the rollback task")
 	_ = snapshotRollbackCmd.MarkFlagRequired("name")
 	snapshotCmd.AddCommand(snapshotRollbackCmd)
+}
+
+// Destructive commands ask for confirmation; --yes skips the question.
+func init() {
+	prompt.AddYesFlag(snapshotRollbackCmd)
 }

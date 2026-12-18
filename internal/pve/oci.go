@@ -14,7 +14,10 @@
 
 package pve
 
-import "fmt"
+import (
+	"fmt"
+	"net/url"
+)
 
 // OCI Image support for Proxmox VE 9.1+
 // NOTE: In Proxmox VE 9.1, OCI support is implemented via LXC containers
@@ -28,7 +31,9 @@ func (c *Client) QueryOCIRepoTags(node, repository string) ([]string, error) {
 		Data []string `json:"data"`
 	}
 	var out wrap
-	path := fmt.Sprintf("/nodes/%s/query-oci-repo-tags?reference=%s", node, repository)
+	query := url.Values{}
+	query.Set("reference", repository)
+	path := fmt.Sprintf("/nodes/%s/query-oci-repo-tags?%s", seg(node), query.Encode())
 	err := c.doRequest("GET", path, &out)
 	return out.Data, err
 }

@@ -20,6 +20,7 @@ import (
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -30,6 +31,7 @@ var (
 	migrateOnline     bool
 	migrateWait       bool
 	migrateTimeout    int
+	migrateRestart    bool
 	migrateSkipConfig bool
 	migrateConntrack  bool
 )
@@ -62,20 +64,32 @@ var migrateCmd = &cobra.Command{
 			return err
 		}
 
-		fmt.Printf("Migrating %s/%d from %s to %s (online=%v) ...\n", vmType, id, node, migrateTarget, migrateOnline)
+		if err := checkMigration(client, node, vmType, id); err != nil {
+			return err
+		}
+
+		question := fmt.Sprintf("Migrate %s %d from %s to %s?", vmType, id, node, migrateTarget)
+		if migrateRestart {
+			question = fmt.Sprintf("Migrate %s %d from %s to %s with --restart (the container is stopped and started again)?", vmType, id, node, migrateTarget)
+		}
+		if err := prompt.ConfirmCmd(cmd, question); err != nil {
+			return err
+		}
+		output.Progressf("Migrating %s/%d from %s to %s (online=%v) ...\n", vmType, id, node, migrateTarget, migrateOnline)
 		taskID, err := client.Migrate(node, id, vmType, pve.MigrateOptions{
 			Target:             migrateTarget,
 			Online:             migrateOnline,
 			SkipConfigCheck:    migrateSkipConfig,
 			WithConntrackState: migrateConntrack,
+			Restart:            migrateRestart,
 		})
 		if err != nil {
 			return err
 		}
 
-		fmt.Printf("Task started: %s\n", taskID)
+		output.Progressf("Task started: %s\n", taskID)
 		if migrateWait {
-			fmt.Println("Waiting for migration to complete...")
+			output.Progressf("Waiting for migration to complete...\n")
 			if migrateTimeout <= 0 {
 				migrateTimeout = 600
 			}
@@ -94,7 +108,7 @@ var migrateCmd = &cobra.Command{
 			}
 			return output.PrintSuccess("Migration completed successfully", data)
 		} else {
-			fmt.Println("Hint: use --wait to wait for completion")
+			output.Progressf("Hint: use --wait to wait for completion\n")
 			data := map[string]interface{}{
 				"vmid":        id,
 				"type":        vmType,
@@ -108,7 +122,42 @@ var migrateCmd = &cobra.Command{
 	},
 }
 
+// checkMigration rejects requests that Proxmox VE would refuse, with a hint
+// that says what to do instead.
+func checkMigration(client *pve.Client, node, vmType string, id int) error {
+	if migrateTarget == node {
+		return fmt.Errorf("%s %d is already on node %s", vmType, id, node)
+	}
+	// These checks only give better messages; if a lookup fails, Proxmox VE
+	// still validates the request itself.
+	if nodes, err := client.GetNodes(); err == nil {
+		known := false
+		for _, n := range nodes {
+			known = known || n.Node == migrateTarget
+		}
+		if !known {
+			return fmt.Errorf("target node %q is not part of the cluster", migrateTarget)
+		}
+	}
+	status, err := client.GetInstanceStatus(node, strconv.Itoa(id), vmType)
+	if err != nil || status["status"] != "running" {
+		return nil
+	}
+	if vmType == "lxc" && migrateOnline && !migrateRestart {
+		return fmt.Errorf("containers cannot be migrated live; use --restart to stop, move and start container %d", id)
+	}
+	if vmType == "qemu" && !migrateOnline {
+		return fmt.Errorf("VM %d is running: add --online for a live migration, or shut it down first", id)
+	}
+	if vmType == "lxc" && !migrateRestart {
+		return fmt.Errorf("container %d is running: add --restart (it is stopped, moved and started again), or shut it down first", id)
+	}
+	return nil
+}
+
 func init() {
+	prompt.AddYesFlag(migrateCmd)
+	migrateCmd.Flags().BoolVar(&migrateRestart, "restart", false, "Containers: stop, migrate and start a running container")
 	migrateCmd.Flags().StringVar(&migrateTarget, "target", "", "Target node (required)")
 	migrateCmd.Flags().BoolVar(&migrateOnline, "online", false, "Use online migration when the guest is running")
 	migrateCmd.Flags().BoolVar(&migrateWait, "wait", false, "Wait until the migration task finishes")

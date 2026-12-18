@@ -16,9 +16,11 @@ package instance
 
 import (
 	"fmt"
+	"time"
 
 	"pvecli/config"
 	"pvecli/internal/output"
+	"pvecli/internal/prompt"
 	"pvecli/internal/pve"
 
 	"github.com/spf13/cobra"
@@ -45,17 +47,52 @@ var rebootCmd = &cobra.Command{
 			return err
 		}
 
-		// Reboot
-		err = client.RebootInstance(node, vmid, instanceType)
+		if err := prompt.ConfirmCmd(cmd, fmt.Sprintf("Reboot %s %s on %s?", instanceType, vmid, node)); err != nil {
+			return err
+		}
+		upid, err := client.RebootInstance(node, vmid, instanceType)
 		if err != nil {
 			return fmt.Errorf("failed to reboot: %w", err)
 		}
+		if err := finishTask(cmd, client, node, vmid, upid); err != nil {
+			return err
+		}
+		// The reboot task ends once the guest has shut down; Proxmox VE then
+		// starts it again in the background. Wait until it reports running.
+		if noWait, _ := cmd.Flags().GetBool("no-wait"); !noWait {
+			timeout, _ := cmd.Flags().GetInt("timeout")
+			if err := waitUntilRunning(client, node, vmid, instanceType, time.Duration(timeout)*time.Second); err != nil {
+				return err
+			}
+		}
 
-		return output.PrintSuccess(fmt.Sprintf("Instance %s rebooted successfully", vmid), map[string]interface{}{
+		return output.PrintSuccess(doneMessage(cmd, fmt.Sprintf("Instance %s rebooted successfully", vmid), fmt.Sprintf("Reboot of %s queued (task %s)", vmid, upid)), map[string]interface{}{
 			"vmid":   vmid,
 			"node":   node,
 			"type":   instanceType,
 			"action": "reboot",
 		})
 	},
+}
+
+func init() {
+	prompt.AddYesFlag(rebootCmd)
+	addWaitFlags(rebootCmd, 300)
+}
+
+// rebootPoll is the delay between status checks after a reboot. Tests shorten it.
+var rebootPoll = time.Second
+
+func waitUntilRunning(client *pve.Client, node, vmid, kind string, limit time.Duration) error {
+	deadline := time.Now().Add(limit)
+	for {
+		status, err := client.GetInstanceStatus(node, vmid, kind)
+		if err == nil && status["status"] == "running" {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("instance %s shut down for the reboot but is not running again after %s", vmid, limit)
+		}
+		time.Sleep(rebootPoll)
+	}
 }

@@ -47,17 +47,7 @@ func (c *Client) GetVMs(node string) ([]Instance, error) {
 					}
 				}
 			}
-			if agent, ok := config["agent"]; ok {
-				if agentStr, ok := agent.(string); ok {
-					if agentStr == "1" || strings.Contains(agentStr, "enabled=1") {
-						out.Data[i].GuestAgent = true
-					}
-				} else if agentNum, ok := agent.(float64); ok {
-					if agentNum == 1 {
-						out.Data[i].GuestAgent = true
-					}
-				}
-			}
+			out.Data[i].GuestAgent = AgentEnabled(config["agent"])
 		}
 	}
 	return out.Data, nil
@@ -86,43 +76,67 @@ func (c *Client) StartVM(node string, vmid int, vmType string) error {
 	return c.doRequestWithData("POST", endpoint, nil, &out)
 }
 
-// VMAction performs an action on a VM (start, stop, etc.)
-func (c *Client) VMAction(node, vmid, action string) error {
-	return c.VMActionForm(node, vmid, action, nil)
+// VMAction performs an action on a VM or container (start, stop, etc.).
+// kind is "qemu" or "lxc", as returned by FindNodeByVMID.
+// It returns the UPID of the task that carries out the action.
+func (c *Client) VMAction(node, kind, vmid, action string) (string, error) {
+	return c.VMActionForm(node, kind, vmid, action, nil)
 }
 
 // VMActionForm performs a guest power action with extra Proxmox form fields.
-func (c *Client) VMActionForm(node, vmid, action string, form map[string]string) error {
-	_, instanceType, err := c.FindNodeByVMID(vmid)
-	if err != nil {
-		return err
+func (c *Client) VMActionForm(node, kind, vmid, action string, form map[string]string) (string, error) {
+	if kind != "qemu" && kind != "lxc" {
+		return "", fmt.Errorf("unknown guest type %q", kind)
 	}
 	var out struct {
 		Data string `json:"data"`
 	}
-	endpoint := fmt.Sprintf("/nodes/%s/%s/%s/status/%s", node, instanceType, vmid, action)
-	return c.doRequestWithData("POST", endpoint, form, &out)
+	endpoint := fmt.Sprintf("/nodes/%s/%s/%s/status/%s", seg(node), kind, seg(vmid), seg(action))
+	if err := c.doRequestWithData("POST", endpoint, form, &out); err != nil {
+		return "", err
+	}
+	return out.Data, nil
+}
+
+// FinishPowerAction waits for the task of a power action (unless wait is
+// false) and turns a failed task into an error. Proxmox VE accepts the request
+// first and reports problems such as "already running" only in the task.
+func (c *Client) FinishPowerAction(node, vmid, upid string, wait bool, timeoutSeconds int) error {
+	if !wait || upid == "" {
+		return nil
+	}
+	return friendlyTaskError(vmid, c.WaitForTask(node, upid, timeoutSeconds))
+}
+
+// friendlyTaskError maps common task failures to the same short messages
+// that synchronous API errors get.
+func friendlyTaskError(vmid string, err error) error {
+	if err == nil {
+		return nil
+	}
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "already running"):
+		return &FriendlyError{Msg: fmt.Sprintf("instance %s is already running", vmid)}
+	case strings.HasSuffix(strings.TrimSpace(msg), " not running"):
+		return &FriendlyError{Msg: fmt.Sprintf("instance %s is not running", vmid)}
+	}
+	return err
 }
 
 // SuspendVM suspends a VM
-func (c *Client) SuspendVM(node, vmid string) error {
-	var out struct {
-		Data string `json:"data"`
-	}
-	return c.doRequestWithData("POST", fmt.Sprintf("/nodes/%s/qemu/%s/status/suspend", node, vmid), nil, &out)
+func (c *Client) SuspendVM(node, vmid string) (string, error) {
+	return c.VMAction(node, "qemu", vmid, "suspend")
 }
 
 // ResumeVM resumes a suspended VM
-func (c *Client) ResumeVM(node, vmid string) error {
+func (c *Client) ResumeVM(node, vmid string) (string, error) {
 	return c.ResumeVMForm(node, vmid, nil)
 }
 
 // ResumeVMForm resumes a VM and can override sync-time-on-resume.
-func (c *Client) ResumeVMForm(node, vmid string, form map[string]string) error {
-	var out struct {
-		Data string `json:"data"`
-	}
-	return c.doRequestWithData("POST", fmt.Sprintf("/nodes/%s/qemu/%s/status/resume", node, vmid), form, &out)
+func (c *Client) ResumeVMForm(node, vmid string, form map[string]string) (string, error) {
+	return c.VMActionForm(node, "qemu", vmid, "resume", form)
 }
 
 // CreateTemplate converts a VM to a template
@@ -204,4 +218,41 @@ func (c *Client) GetVMIPFromAgent(node, vmid string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("no IP address found")
+}
+
+// AgentEnabled reads the VM option "agent", whose format is
+// "[enabled=]<1|0>[,fstrim_cloned_disks=<1|0>][,freeze-fs-on-backup=<1|0>][,type=<virtio|isa>]":
+// the first field may be the bare value of the default key "enabled", and the
+// other fields do not matter. A missing option means disabled.
+func AgentEnabled(value interface{}) bool {
+	switch v := value.(type) {
+	case float64:
+		return v == 1
+	case bool:
+		return v
+	case string:
+		for i, field := range strings.Split(v, ",") {
+			field = strings.TrimSpace(field)
+			key, val, hasKey := strings.Cut(field, "=")
+			if !hasKey {
+				if i == 0 {
+					return pveBool(key)
+				}
+				continue
+			}
+			if key == "enabled" {
+				return pveBool(val)
+			}
+		}
+	}
+	return false
+}
+
+// pveBool parses a Proxmox VE boolean (1/0, yes/no, on/off, true/false).
+func pveBool(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "1", "yes", "on", "true":
+		return true
+	}
+	return false
 }
