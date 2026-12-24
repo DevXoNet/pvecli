@@ -1,7 +1,7 @@
 # Multi-stage build for pvecli
 # Stage 1: Build the application
 # Base images are pinned by digest; update tag and digest together.
-FROM golang:1.26.12-alpine@sha256:d34389256c71ba781b9caf896befc399bc5327885fe91de8d3edf449a6c04b2c AS builder
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 
 # Install build dependencies
 RUN apk add --no-cache git make
